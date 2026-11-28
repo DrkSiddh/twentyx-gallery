@@ -988,7 +988,60 @@ async function subscribeOpportunities(event){
   console.warn('Opportunity subscription could not be saved:',error.message);
  }finally{submit.disabled=false;submit.textContent='Join the ArtVision list ↗'}
 }
+function bindCurationIntake(){
+ const tab=byId('curation-eye-tab');
+ const dialog=byId('curation-intake');
+ const input=byId('curation-post-url');
+ const status=byId('curation-intake-status');
+ let drag;
+ let suppressClick=false;
+
+ function moveTab(left,top){
+  tab.style.left=Math.max(0,Math.min(left,window.innerWidth-tab.offsetWidth))+'px';
+  tab.style.top=Math.max(0,Math.min(top,window.innerHeight-tab.offsetHeight))+'px';
+ }
+
+ tab.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  suppressClick=false;
+  const bounds=tab.getBoundingClientRect();
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:bounds.left,top:bounds.top};
+  tab.setPointerCapture(event.pointerId);
+ });
+ tab.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!suppressClick&&Math.hypot(dx,dy)<7)return;
+  suppressClick=true;
+  moveTab(drag.left+dx,drag.top+dy);
+ });
+ tab.addEventListener('lostpointercapture',()=>{drag=undefined});
+ window.addEventListener('resize',()=>{
+  if(!tab.style.left)return;
+  const bounds=tab.getBoundingClientRect();
+  moveTab(bounds.left,bounds.top);
+ });
+ tab.addEventListener('click',event=>{
+  if(suppressClick&&event.detail!==0){suppressClick=false;return}
+  dialog.showModal();
+ });
+ input.addEventListener('input',()=>input.setCustomValidity(''));
+ byId('curation-intake-form').addEventListener('submit',event=>{
+  const url=new URL(input.value);
+  const match=url.pathname.match(/^\/([a-z\d_]{1,15})\/status\/(\d+)\/?$/i);
+  if(url.protocol!=='https:'||!['x.com','www.x.com','twitter.com','www.twitter.com'].includes(url.host)||url.username||url.password||!match){
+   event.preventDefault();
+   input.setCustomValidity('Enter the link to your original X post, including /status/ and the post number.');
+   input.reportValidity();
+   return;
+  }
+  byId('curation-intake-body').value='### Original ArtVision post\n\nhttps://x.com/'+match[1]+'/status/'+match[2];
+  status.textContent='Your link is ready in the GitHub tab. Select Create there to submit it for review.';
+ });
+}
+
 function bindUI(){
+ bindCurationIntake();
  byId('opportunity-signup').addEventListener('submit',subscribeOpportunities);
  byId('header-subscribe').addEventListener('click',()=>{const d=byId('opportunities');if(!d.open)d.showModal()});
  byId('opportunities-close').addEventListener('click',()=>byId('opportunities').close());

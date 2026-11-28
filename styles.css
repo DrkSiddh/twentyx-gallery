@@ -2848,3 +2848,78 @@ body #home-view h1.hero-editorial{
 @media(prefers-reduced-motion:reduce){
  #cinema.active .cinema-viewport img#cinema-img{animation:none!important}
 }
+
+.curation-eye-tab {
+ position: fixed;
+ z-index: 50;
+ inset: 56% auto auto 0;
+ width: 44px;
+ height: 62px;
+ display: grid;
+ place-items: center;
+ border: 1px solid var(--pink);
+ border-radius: 0 16px 16px 0;
+ color: var(--pink);
+ background: var(--bg);
+ cursor: grab;
+ touch-action: none;
+ user-select: none;
+}
+.curation-eye-tab:active { cursor: grabbing; }
+.curation-eye-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.curation-eye-float {
+ display: grid;
+ place-items: center;
+ animation: curation-eye-drift 5s ease-in-out infinite;
+}
+.curation-eye-tab:active .curation-eye-float { animation-play-state: paused; }
+.curation-eye-lid {
+ position: relative;
+ display: grid;
+ place-items: center;
+ width: 26px;
+ height: 16px;
+ border: 1.5px solid currentColor;
+ border-radius: 70% 70% 65% 65% / 95% 95% 85% 85%;
+ animation: curation-eye-blink 8s ease-in-out infinite;
+}
+.curation-eye-lid i {
+ width: 8px;
+ height: 8px;
+ border: 1px solid currentColor;
+ border-radius: 50%;
+ background: currentColor;
+}
+.curation-eye-lid b, .curation-eye-lid b::before, .curation-eye-lid b::after {
+ position: absolute;
+ width: 1px;
+ height: 5px;
+ background: currentColor;
+ content: "";
+}
+.curation-eye-lid b { top: -5px; left: calc(50% - .5px); }
+.curation-eye-lid b::before { top: 2px; left: -8px; transform: rotate(-28deg); }
+.curation-eye-lid b::after { top: 2px; left: 8px; transform: rotate(28deg); }
+@keyframes curation-eye-drift {
+ 0%, 100% { transform: translateY(-2px); }
+ 50% { transform: translateY(2px); }
+}
+@keyframes curation-eye-blink {
+ 0%, 44%, 49%, 100% { transform: scaleY(1); }
+ 46%, 47% { transform: scaleY(.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .curation-eye-float, .curation-eye-lid { animation: none; }
+}
+.curation-intake a { color: var(--pink); text-decoration: underline; }
+.curation-intake label { display: block; margin-bottom: 7px; }
+.curation-intake input[type="url"] {
+ width: 100%;
+ min-height: 44px;
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ padding: 10px 12px;
+ background: var(--bg);
+ color: var(--ink);
+ font: inherit;
+}
