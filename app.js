@@ -1024,6 +1024,7 @@ function bindCurationIntake(){
  function moveTab(left,top){
   tab.style.left=Math.max(0,Math.min(left,window.innerWidth-tab.offsetWidth))+'px';
   tab.style.top=Math.max(0,Math.min(top,window.innerHeight-tab.offsetHeight))+'px';
+  tab.dataset.labelSide=tab.offsetLeft>window.innerWidth/2?'left':'right';
  }
 
  tab.addEventListener('pointerdown',event=>{
