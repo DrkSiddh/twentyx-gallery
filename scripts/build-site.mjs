@@ -5,7 +5,7 @@
  *
  * Produces a single index.html with:
  *  - embedded CSS and JS (no relative asset requests to break in previews)
- *  - embedded current artists.json (network-independent first paint)
+ *  - embedded canonical collection archive (network-independent first paint)
  *  - server-rendered 20-work artist mosaics for even JS-disabled browsers
  *
  * New validated artist records are always rendered on the next publication.
@@ -35,7 +35,7 @@ function loadComputeristFont(){
 }
 const css=load('styles.css')+'\n'+loadComputeristFont();
 const javascript=load('app.js');
-const artists=JSON.parse(load('artists.json'));
+const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];
 const handle=artist=>new URL(artist.postUrl).pathname.split('/')[1];

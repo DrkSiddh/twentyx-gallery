@@ -1134,7 +1134,7 @@ function bindUI(){
 }
 async function syncLatestExhibitions(){
  try{
-  const response=await fetch('/artists.json?v='+Date.now(),{cache:'no-store'});
+  const response=await fetch('/data/collections.json?v='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();
   if(!Array.isArray(data)||!data.length||!data.every(valid))throw Error('Invalid exhibition data');
