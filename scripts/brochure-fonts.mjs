@@ -35,7 +35,7 @@ export function artistFont(handle, theme) {
 }
 
 // Convert the actual font outlines so downloaded SVGs require no installed fonts.
-export function outline(text, font, x, y, targetWidth, maxHeight) {
+export function outline(text, font, x, y, targetWidth, maxHeight, fitWidth=true) {
  const {glyphs,positions} = font.layout(text);
  let pen = 0, left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
  const paths = [];
@@ -52,7 +52,7 @@ export function outline(text, font, x, y, targetWidth, maxHeight) {
   pen += pos.xAdvance;
  }
  if(!paths.length)return '';
- const sx = targetWidth / (right - left);
+ const sx = Math.min(targetWidth / (right - left), fitWidth ? Infinity : maxHeight / (top - bottom));
  const sy = Math.min(maxHeight / (top - bottom), sx);
  return '<g transform="translate('+x+' '+y+') scale('+sx+' '+(-sy)+') translate('+(-left)+' '+(-bottom)+')">'+paths.join('')+'</g>';
 }

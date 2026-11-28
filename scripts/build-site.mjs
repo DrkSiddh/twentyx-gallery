@@ -11,10 +11,11 @@
  * New validated artist records are always rendered on the next publication.
  */
 import fs from 'node:fs';
-import {brochureHeader,refreshBrochurePng} from './brochure-header.mjs';
+import {brochureHeader,brochureFooter,refreshBrochurePng} from './brochure-header.mjs';
 import {hasAdmissionEvidence} from './admissions.mjs';
 import QRCode from 'qrcode';
 import {computerist} from './brochure-fonts.mjs';
+import {brochureBackdrop,curationPalette,defaultPalette,readMosaic} from './brochure-palette.mjs';
 import {ROOM_HANDLES} from './curation-rooms.mjs';
 
 const load=file=>fs.readFileSync(file,'utf8');
@@ -57,7 +58,7 @@ function renderCard(a,index,total){
   +'<div class="card-link-actions"><a class="pill primary" href="https://twitter.com/intent/follow?screen_name='+artistHandle+'" data-follow="true" target="_blank" rel="noopener noreferrer">Follow on X ↗</a>'
   +'<a class="ghost" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer">Original post ↗</a></div></div></article>';
 }
-// Server render only the selected Postphotography room to prevent an
+// Server render only the selected Post Photography room to prevent an
 // uncurated anime-heavy flash before the client-side gallery initializes.
 const frontRoom=new Set(ROOM_HANDLES.postphotography);
 const firstRoom=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()));
@@ -113,11 +114,14 @@ for(const artist of ordered){
  const h=handle(artist).toLowerCase();
  const id=idOf(artist);
  const base='welcome/'+h+'-'+id;
- const header=await brochureHeader(artist,h);
+ const header=brochureHeader(artist,h);
+ const footer=brochureFooter(h);
+ let palette=defaultPalette;
  const pngPath=base+'.png';
  if(fs.existsSync(pngPath)){
   const original=fs.readFileSync(pngPath);
-  const refreshed=await refreshBrochurePng(original,header);
+  palette=await curationPalette([await readMosaic(original)]);
+  const refreshed=await refreshBrochurePng(original,header,footer,palette);
   if(!original.equals(refreshed))fs.writeFileSync(pngPath,refreshed);
  }
  const qr=await QRCode.toDataURL('https://twentyx.artvision.today/@'+h+'/',{
@@ -134,24 +138,18 @@ for(const artist of ordered){
  const poster= [
  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 1350" width="1080" height="1350">',
  '<metadata>https://twentyx.artvision.today/@'+h+'/</metadata>',
- '<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b102b"/><stop offset=".52" stop-color="#281a41"/><stop offset="1" stop-color="#090d20"/></linearGradient>'+
- '<linearGradient id="chrome" x2="1" y2="1"><stop stop-color="#fee5f7"/><stop offset=".28" stop-color="#f4a2c8"/><stop offset=".5" stop-color="#fff"/><stop offset=".72" stop-color="#9bb8e5"/><stop offset="1" stop-color="#f4a2c8"/></linearGradient></defs>',
- '<rect width="1080" height="1350" fill="url(#bg)"/>',
- '<path d="M0 8H1080" stroke="url(#chrome)" stroke-width="16"/>',
- '<rect x="22" y="22" width="1036" height="1306" rx="9" fill="none" stroke="#f4a2c8" stroke-opacity=".42"/>',
+ brochureBackdrop(palette),
  header,
  '<rect x="64" y="385" width="952" height="758" rx="10" fill="#100f21" stroke="#ffffff" stroke-opacity=".2"/>',
  works,
  '<rect x="65" y="1168" width="146" height="146" rx="5" fill="#fff"/>',
  '<image x="67" y="1170" width="142" height="142" href="data:image/png;base64,'+qrData+'"/>',
- '<text x="241" y="1213" font-family="sans-serif" font-size="25" font-weight="bold" fill="#fff">TwentyX Presented By ArtVision</text>',
- '<text x="241" y="1252" font-family="sans-serif" font-size="21" fill="#e8dbf0">Scan to explore the full size exhibition.</text>',
- '<text x="241" y="1293" font-family="sans-serif" font-size="19" fill="#f4a2c8">#TWENTYX  &#8226;  Twenty works of art on X</text>',
+ footer,
  '</svg>'
  ].join('\n');
  fs.writeFileSync(base+'.svg',poster);
  for(const theme of ['analog','heritage','nostalgia','glitch','alien']){
-  fs.writeFileSync(base+'--'+theme+'.svg',poster.replace(header,()=>brochureHeader(artist,h,theme)));
+  fs.writeFileSync(base+'--'+theme+'.svg',poster.replace(header,()=>brochureHeader(artist,h,theme)).replace(footer,()=>brochureFooter(h,theme)));
  }
 }
 

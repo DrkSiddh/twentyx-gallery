@@ -6,7 +6,8 @@
  * If any media cannot be fetched, we do not publish an incomplete brochure.
  */
 import fs from 'node:fs';
-import {brochureHeader} from './brochure-header.mjs';
+import {brochureHeader,brochureFooter} from './brochure-header.mjs';
+import {brochureBackdrop,curationPalette} from './brochure-palette.mjs';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import {pathToFileURL} from 'node:url';
@@ -30,19 +31,6 @@ async function getThumb(url){
  if(input.length>8_000_000)throw Error('Image too large');
  return sharp(input).rotate().resize(180,180,{fit:'contain',background:'#151827'}).jpeg({quality:80,mozjpeg:true}).toBuffer();
 }
-function backdrop(){
- return [
- '<defs>',
- '<linearGradient id="chrome" x1="0%" y1="10%" x2="95%" y2="90%"><stop offset="0%" stop-color="#fee5f7"/><stop offset="23%" stop-color="#f4a2c8"/><stop offset="48%" stop-color="#ffffff"/><stop offset="66%" stop-color="#9bb8e5"/><stop offset="83%" stop-color="#d39dd9"/><stop offset="100%" stop-color="#fff0d9"/></linearGradient>',
- '<linearGradient id="night" x1="0" x2="1" y2="1"><stop stop-color="#0b102b"/><stop offset=".52" stop-color="#281a41"/><stop offset="1" stop-color="#090d20"/></linearGradient>',
- '<radialGradient id="halo"><stop stop-color="#dc84cb" stop-opacity=".3"/><stop offset="1" stop-color="#dc84cb" stop-opacity="0"/></radialGradient>',
- '</defs>',
- '<rect width="1080" height="1350" fill="url(#night)"/>',
- '<circle cx="925" cy="120" r="450" fill="url(#halo)"/>',
- '<path d="M0 7 H1080" stroke="url(#chrome)" stroke-width="14"/>',
- '<rect x="21" y="21" width="1038" height="1308" rx="6" fill="none" stroke="#f4a2c8" stroke-opacity=".33" stroke-width="1"/>'
- ].join('\n');
-}
 export async function makeBrochure(a,{loadImage=getThumb}={}){
  if(!a||!Array.isArray(a.media)||a.media.length!==20||new Set(a.media).size!==20)throw Error('Must have 20 distinct original works');
  const id=idOf(a);const handle=handleOf(a);
@@ -54,7 +42,7 @@ export async function makeBrochure(a,{loadImage=getThumb}={}){
  const font='font-family="Inter,DejaVu Sans,sans-serif"';
  const lines=[
  '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">',
- backdrop(),
+ brochureBackdrop(await curationPalette(tiles)),
  await brochureHeader(a,handle),
  '<rect x="64" y="386" width="952" height="756" rx="11" fill="#100e20" stroke="#ffffff" stroke-opacity=".15" stroke-width="2"/>'
  ];
@@ -67,10 +55,7 @@ export async function makeBrochure(a,{loadImage=getThumb}={}){
  }
  lines.push(
  '<image x="65" y="1168" width="146" height="146" href="data:image/png;base64,'+qrBase64+'"/>',
- '<text x="243" y="1211" '+font+' font-size="24" font-weight="800" fill="#fff6fa">TwentyX Presented By ArtVision</text>',
- '<text x="243" y="1248" '+font+' font-size="22" fill="#d7d0e5">Scan to explore the full size exhibition.</text>',
- '<text x="243" y="1286" '+font+' font-size="18" font-weight="700" letter-spacing="2" fill="#f4a2c8">#TWENTYX  &#8226;  Twenty works of art on X</text>',
- '<line x1="65" y1="1320" x2="1015" y2="1320" stroke="#e2acd2" stroke-opacity=".5"/>',
+ brochureFooter(handle),
  '</svg>');
  const svg=lines.join('\n');
  const png=await sharp(Buffer.from(svg)).png({compressionLevel:8}).toBuffer();

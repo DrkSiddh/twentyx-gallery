@@ -15,7 +15,7 @@ const PINNED=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','
 // Curatorial affinities describe the visual presentation, never an artist's tools
 // or materials. An artist can appear in multiple rooms without duplicating work.
 const CURATION_TABS=[
- {id:'postphotography',name:'Postphotography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
+ {id:'postphotography',name:'Post Photography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
  {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
  {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
  {id:'abstract',name:'Abstract',description:'Digital abstractions made in Procreate.',handles:ROOM_HANDLES['abstract']},

@@ -564,7 +564,7 @@ test('new CTWLK curation is 20 genuine unique artworks and listed in gallery',as
  }finally{t.close()}
 });
 
-test('Postphotography opens by default; anime and all other viewing rooms are opt-in',async()=>{
+test('Post Photography opens by default; anime and all other viewing rooms are opt-in',async()=>{
  const t=boot();try{
   await new Promise(done=>setTimeout(done,70));
   const buttons=[...t.doc.querySelectorAll('#curation-tabs [data-curation]')];
@@ -577,7 +577,7 @@ test('Postphotography opens by default; anime and all other viewing rooms are op
   assert.equal(handles().length,10);
   assert.ok(handles().includes('allthebots'));
   assert.ok(handles().includes('turonworld'));
-  assert.ok(handles().includes('ciphervoss'),'Cipher Voss belongs to Postphotography');
+  assert.ok(handles().includes('ciphervoss'),'Cipher Voss belongs to Post Photography');
   assert.ok(!handles().includes('ayyzirly'));
   t.doc.querySelector('[data-curation="sketchbook"]').click();
   assert.equal(handles().length,6);
