@@ -15,14 +15,14 @@ const PINNED=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','
 // Curatorial affinities describe the visual presentation, never an artist's tools
 // or materials. An artist can appear in multiple rooms without duplicating work.
 const CURATION_TABS=[
- {id:'postphotography',name:'Postphotography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:['turonworld','skelevaggio','stunnifer','ctwlk','pepavaggio','giselxphoto','exolorian','jjjjere','allthebots','ciphervoss']},
- {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:['_amaka_o','iridescent_bug','andyybzyy','lovecolors4','hplovebux','dylanbrion71545']},
- {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:['artxygenishim','nikdraperivey','ink_relic','andyybzyy','periblitzv2','hplovebux','turonworld']},
- {id:'abstract',name:'Abstract',description:'Digital abstractions made in Procreate.',handles:['dorthejoc','maxximillian']},
- {id:'fine-art',name:'Fine Art',description:'Works by War Lord Wolff and HP Lovebux.',handles:['wolfthewarlord','hplovebux']},
- {id:'anime',name:'Anime',description:'Anime- and manga-influenced visual worlds, including expressive character designs and fantasy details.',handles:['mheenam_lily7','nikkiyaki_','jellitix','yenaarteng','spalienart','elyris_art','mintshiiii','ayyzirly','aarandommm','ftpickaxe','for1un3']},
- {id:'other',name:'Other Visions',description:'Artistic approaches that deserve room without a forced style label.',handles:[]},
- {id:'all',name:'All Exhibitions',description:'The complete evolving archive. All visual languages together, newest first.',handles:[]}
+ {id:'postphotography',name:'Postphotography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
+ {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
+ {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
+ {id:'abstract',name:'Abstract',description:'Digital abstractions made in Procreate.',handles:ROOM_HANDLES['abstract']},
+ {id:'fine-art',name:'Fine Art',description:'Works by War Lord Wolff and HP Lovebux.',handles:ROOM_HANDLES['fine-art']},
+ {id:'anime',name:'Anime',description:'Anime- and manga-influenced visual worlds, including expressive character designs and fantasy details.',handles:ROOM_HANDLES['anime']},
+ {id:'other',name:'Other Visions',description:'Artistic approaches that deserve room without a forced style label.',handles:ROOM_HANDLES['other']},
+ {id:'all',name:'All Exhibitions',description:'The complete evolving archive. All visual languages together, newest first.',handles:ROOM_HANDLES['all']}
 ];
 // Select square originals for the wide Abstract feature without altering exhibition order.
 const ABSTRACT_PREVIEWS=new Map([['2124689739081023575',2],['2125304690447700450',14]]);
@@ -37,6 +37,9 @@ function inCuration(a,id){
  if(id==='anime'&&ANIME_POSTS.has(artistID(a)))return true;
  const tab=CURATION_TABS.find(t=>t.id===id);
  return Boolean(tab&&tab.handles.includes(handle));
+}
+function artistRoom(a){
+ return ['postphotography','sketchbook','fine-art','illustration'].find(room=>inCuration(a,room))||'';
 }
 function curationArtists(id=activeCuration,list=artists){return sortArtists(list.filter(a=>inCuration(a,id)))}
 function renderCurationTabs(){
@@ -149,6 +152,8 @@ function popFollow(event){
  if(artist)openXAction('follow',artist);
 }
 function artistPath(a){return '/@'+artistHandle(a).toLowerCase()+'/'}
+function artistCurations(a){return artists.filter(item=>artistPath(item)===artistPath(a))}
+function curationPath(a){return artistPath(a)+(artistCurations(a).length>1?'?artist='+artistID(a):'')}
 function artistURL(a){return CANONICAL+'@'+artistHandle(a).toLowerCase()+'/'}
 function link(label,url,className){
  const a=create('a',className,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -297,7 +302,7 @@ function goHome(){
  renderRoute();window.scrollTo({top:0,behavior:prefersReduced?'auto':'smooth'});
 }
 function goArtist(a){
- history.pushState(null,'',artistPath(a));
+ history.pushState(null,'',curationPath(a));
  renderRoute();window.scrollTo({top:0,behavior:prefersReduced?'auto':'smooth'});
 }
 function makeTile(a,i,className){
@@ -507,7 +512,7 @@ function renderNewArrivals(){
  const label=byId('arrival-curations-count');
  if(label)label.textContent='JUST ADDED · '+(newest.length*20)+' ARTWORKS';
  newest.forEach(a=>{
-  const aLink=link(a.name+' ↗',artistPath(a),'');
+  const aLink=link(a.name+' ↗',curationPath(a),'');
   aLink.className='arrival-curation-link';
   aLink.addEventListener('click',event=>{event.preventDefault();goArtist(a)});
   root.append(aLink);
@@ -761,6 +766,8 @@ function renderArtist(a){
  fitArtistHeadlines();
  byId('artist-handle').textContent='@'+artistHandle(a)+' on X · 20 works';
  byId('artist-date').textContent=curationDate(a);
+ byId('artist-all-curations').hidden=artistCurations(a).length<2;
+ byId('artist-all-curations').href=artistPath(a);
  byId('follow-link').href=followIntent(a);byId('follow-link').dataset.follow='true';
  byId('original-link').href=a.postUrl;
  const wall=byId('artist-wall');wall.replaceChildren();
@@ -797,16 +804,35 @@ function renderRoute(){
  const id=routeArtist(),match=artists.find(a=>artistID(a)===id);
  const onArtist=Boolean(match);
  byId('home-view').hidden=onArtist;
- byId('artist-view').hidden=!onArtist;
  document.body.dataset.view=onArtist?'artist':'home';
  byId('featured-six').hidden=onArtist;
  byId('arrival-image').hidden=onArtist||!arrivalArtist;
- if(onArtist){
+ const landing=onArtist&&!new URLSearchParams(location.search).has('artist')&&artistCurations(match).length>1;
+ byId('artist-view').hidden=!onArtist||landing;
+ byId('artist-archive').hidden=!landing;
+ if(landing){
+  currentArtist=null;
+  document.title=match.name+' • TwentyX Curations';
+  document.body.dataset.artistRoom=artistRoom(match);
+  applyViewingTheme();
+  byId('archive-name').textContent=creditName(match.name)||artistHandle(match);
+  byId('archive-x').textContent='@'+artistHandle(match)+' on X';
+  byId('archive-x').href=artistX(match);
+  byId('archive-curations').replaceChildren(...artistCurations(match).map(curation=>{
+   const entry=link('',curationPath(curation),'artist-archive-entry');
+   const image=create('img');
+   image.src=curation.media[0];image.loading='lazy';image.alt='';
+   entry.append(image,create('strong','','View twenty works'),create('span','',curationDate(curation)));
+   return entry;
+  }));
+ }else if(onArtist){
   delete document.body.dataset.galleryRoom;
+  document.body.dataset.artistRoom=artistRoom(match);
   applyViewingTheme();
   renderArtist(match);
  }
  else{
+  delete document.body.dataset.artistRoom;
   currentArtist=null;document.title='TwentyX • ArtVision X';
   renderHome();
   if(!byId('cinema').classList.contains('active')){
@@ -992,7 +1018,6 @@ function bindCurationIntake(){
  const tab=byId('curation-eye-tab');
  const dialog=byId('curation-intake');
  const input=byId('curation-post-url');
- const status=byId('curation-intake-status');
  let drag;
  let suppressClick=false;
 
@@ -1036,7 +1061,7 @@ function bindCurationIntake(){
    return;
   }
   byId('curation-intake-body').value='### Original ArtVision post\n\nhttps://x.com/'+match[1]+'/status/'+match[2];
-  status.textContent='Your link is ready in the GitHub tab. Select Create there to submit it for review.';
+
  });
 }
 
@@ -1080,7 +1105,8 @@ function bindUI(){
  });
  document.querySelectorAll('[data-guide-tab]').forEach(tab=>tab.addEventListener('click',()=>showGuide(tab.dataset.guideTab)));
  byId('enter-artvision').addEventListener('click',()=>openXAction('community'));
- byId('share-artvision').addEventListener('click',()=>openXAction('community'));
+ byId('artist-join-community').addEventListener('click',()=>{byId('curation-intake').close();openXAction('community')});
+ byId('artist-join-guide').addEventListener('click',()=>{byId('curation-intake').close();showGuide('ideas')});
  byId('x-action-continue').addEventListener('click',openPendingX);
  byId('x-action-close').addEventListener('click',()=>byId('x-action-modal').close());
  byId('x-action-done').addEventListener('click',()=>byId('x-action-modal').close());

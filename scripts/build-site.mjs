@@ -14,28 +14,14 @@ import fs from 'node:fs';
 import {brochureHeader,refreshBrochurePng} from './brochure-header.mjs';
 import {hasAdmissionEvidence} from './admissions.mjs';
 import QRCode from 'qrcode';
-import {inflateRawSync} from 'node:zlib';
+import {computerist} from './brochure-fonts.mjs';
+import {ROOM_HANDLES} from './curation-rooms.mjs';
 
 const load=file=>fs.readFileSync(file,'utf8');
 const html=load('src/index.template.html');
-function loadComputeristFont(){
- // The user supplied Computerist.ttf inside this precise existing ZIP.
- // Extract it deterministically at build time, then embed within the
- // fully self-contained artist pages. No font is downloaded externally.
- const zip=fs.readFileSync('Themes/Default theme (unstated)/H3/computerist.zip');
- if(zip.readUInt32LE(0)!==0x04034b50)throw Error('Computerist ZIP header missing');
- const method=zip.readUInt16LE(8),compressed=zip.readUInt32LE(18);
- const filenameSize=zip.readUInt16LE(26),extraSize=zip.readUInt16LE(28);
- const from=30+filenameSize+extraSize;
- if(compressed<1000||from+compressed>zip.length)throw Error('Computerist ZIP data corrupt');
- const font=method===8?inflateRawSync(zip.subarray(from,from+compressed)):
-  method===0?zip.subarray(from,from+compressed):null;
- if(!font||font.length<10000||font.length>1000000)throw Error('Computerist font invalid');
- return '@font-face{font-family:"Computerist";src:url("data:font/ttf;base64,'+
-  font.toString('base64')+'") format("truetype");font-display:swap}\n';
-}
-const css=load('styles.css')+'\n'+loadComputeristFont();
-const javascript=load('app.js');
+const css=load('styles.css')+'\n@font-face{font-family:"Computerist";src:url("data:font/ttf;base64,'+
+ computerist.toString('base64')+'") format("truetype");font-display:swap}\n';
+const javascript='const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+load('app.js');
 const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];
@@ -66,14 +52,14 @@ function renderCard(a,index,total){
  const originals=a.media.map((u,i)=>'<a class="artwork-thumb" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Work '+(i+1)+' of 20 by '+title+'"><img src="'+esc(u)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Artwork '+(i+1)+' by '+title+'"></a>').join('');
  return '<article class="collection-card" data-artist-handle="'+slug+'" id="artist-'+idOf(a)+'">'
   +'<div class="card-mosaic">'+originals+'</div>'
-  +'<div class="card-meta"><span class="collection-sequence">'+String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0')+'</span><div class="card-heading"><h3 class="card-name"><a class="artist-name-link" href="/@'+slug+'/">'+title+'</a></h3><div class="card-labels"><span class="card-handle">@'+artistHandle+' on X</span><span class="card-count">20 works</span></div></div></div>'
+  +'<div class="card-meta"><span class="collection-sequence">'+String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0')+'</span><div class="card-heading"><h3 class="card-name"><a class="artist-name-link" href="/@'+slug+'/?artist='+idOf(a)+'">'+title+'</a></h3><div class="card-labels"><span class="card-handle">@'+artistHandle+' on X</span><span class="card-count">20 works</span></div></div></div>'
   +'<div class="card-footer"><span class="card-date" data-raw-date="'+date+'">'+esc(formatCuration(a.date))+'</span>'
   +'<div class="card-link-actions"><a class="pill primary" href="https://twitter.com/intent/follow?screen_name='+artistHandle+'" data-follow="true" target="_blank" rel="noopener noreferrer">Follow on X ↗</a>'
   +'<a class="ghost" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer">Original post ↗</a></div></div></article>';
 }
 // Server render only the selected Postphotography room to prevent an
 // uncurated anime-heavy flash before the client-side gallery initializes.
-const frontRoom=new Set(['turonworld','skelevaggio','stunnifer','ctwlk','pepavaggio','giselxphoto','exolorian','jjjjere','allthebots','ciphervoss']);
+const frontRoom=new Set(ROOM_HANDLES.postphotography);
 const firstRoom=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()));
 const initial=firstRoom.map((a,i)=>renderCard(a,i,firstRoom.length)).join('\n');
 const seed=JSON.stringify(ordered).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
@@ -98,16 +84,23 @@ if(!output.includes('id="seeded-artists"')||!output.includes('class="card-mosaic
 }
 const result='index.html';
 fs.writeFileSync(result,output);
+const slugCounts=new Map();
+for(const artist of ordered){
+ const slug=handle(artist).toLowerCase();
+ slugCounts.set(slug,(slugCounts.get(slug)||0)+1);
+}
 const slugs=new Set();
 for(const artist of ordered){
  const slug=handle(artist).toLowerCase();
- if(!/^[a-z0-9_]{1,15}$/.test(slug)||slugs.has(slug))throw Error('Unsafe or duplicate artist handle '+slug);
+ if(!/^[a-z0-9_]{1,15}$/.test(slug))throw Error('Unsafe artist handle '+slug);
+ if(slugs.has(slug))continue;
  slugs.add(slug);
  const path='@'+slug;
  fs.mkdirSync(path,{recursive:true});
  const canonical='https://twentyx.artvision.today/'+path+'/';
+ const description=slugCounts.get(slug)>1?'Explore the TwentyX curations by '+artist.name+'.':'A twenty-work digital art exhibition curated by '+artist.name+'.';
  const artistHtml=output.replace('<title>TwentyX • ArtVision X</title>','<title>'+esc(artist.name)+' — TwentyX Presented By ArtVision</title>')
-   .replace('</head>','<link rel="canonical" href="'+canonical+'">\n<meta property="og:title" content="'+esc(artist.name)+' — TwentyX">\n<meta property="og:description" content="A twenty-work digital art exhibition curated by '+esc(artist.name)+'.">\n</head>');
+   .replace('</head>','<link rel="canonical" href="'+canonical+'">\n<meta property="og:title" content="'+esc(artist.name)+' — TwentyX">\n<meta property="og:description" content="'+esc(description)+'">\n</head>');
  fs.writeFileSync(path+'/index.html',artistHtml);
 }
 
@@ -157,6 +150,9 @@ for(const artist of ordered){
  '</svg>'
  ].join('\n');
  fs.writeFileSync(base+'.svg',poster);
+ for(const theme of ['analog','heritage','nostalgia','glitch','alien']){
+  fs.writeFileSync(base+'--'+theme+'.svg',poster.replace(header,()=>brochureHeader(artist,h,theme)));
+ }
 }
 
 // Match the chosen visitor theme in downloadable brochures, retaining all

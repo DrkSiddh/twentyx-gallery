@@ -15,8 +15,8 @@ function assertGalleryTotals(doc){
  assert.equal(doc.getElementById('work-count').textContent,(publishedArtists.length*20).toLocaleString('en-US'));
 }
 
-function boot(url='https://twentyx.artvision.today/',file='index.html'){
- const html=readFileSync(file,'utf8');
+function boot(url='https://twentyx.artvision.today/',file='index.html',transform=html=>html){
+ const html=transform(readFileSync(file,'utf8'));
  const errors=[];
  const console=new VirtualConsole();
  console.on('jsdomError',err=>errors.push(err.message));
@@ -722,5 +722,37 @@ test('Abstract feature and room spotlights use the admitted original artwork',as
    new Set(publishedArtists.filter(a=>['nikdraperivey','artxygenishim'].includes(a.handle.toLowerCase())).map(a=>a.name)));
   assert.ok(t.doc.querySelector('.collection-card[data-artist-handle="turonworld"]'));
   assert.ok(t.doc.querySelector('.collection-card[data-artist-handle="hplovebux"]'));
+ }finally{t.close()}
+});
+
+test('the canonical artist page lists both curations and each opens its own exhibition',()=>{
+ const first=publishedArtists.find(a=>a.handle.toLowerCase()==='stunnifer');
+ const secondId=String(BigInt(first.postId)+1n);
+ const second={...first,postId:secondId,postUrl:'https://x.com/stunnifer/status/'+secondId,date:'2026-11-15'};
+ const t=boot('https://twentyx.artvision.today/@stunnifer/','index.html',html=>
+  html.replace(/(<script id="seeded-artists" type="application\/json">)\[/,(_,tag)=>tag+'['+JSON.stringify(second)+','));
+ try{
+  assert.equal(t.doc.querySelector('#artist-archive').hidden,false);
+  const entries=t.doc.querySelectorAll('.artist-archive-entry');
+  assert.equal(entries.length,2);
+  assert.match(entries[0].href,new RegExp(secondId+'$'));
+  t.win.history.pushState(null,'',entries[1].href);
+  t.win.dispatchEvent(new t.win.PopStateEvent('popstate'));
+  assert.equal(t.doc.querySelector('#artist-archive').hidden,true);
+  assert.equal(t.doc.querySelector('#artist-wall').children.length,20);
+  assert.equal(t.doc.querySelector('#original-link').href,first.postUrl);
+ }finally{t.close()}
+});
+
+test('Hello, Artist contains exhibition instructions and public-facing submission copy',()=>{
+ const t=boot();
+ try{
+  assert.equal(t.doc.querySelector('#home-view .cta-instructions'),null);
+  t.doc.querySelector('#curation-eye-tab').click();
+  const dialog=t.doc.querySelector('#curation-intake');
+  assert.ok(dialog.open);
+  assert.match(dialog.textContent,/#TwentyX in the post/);
+  assert.match(dialog.textContent,/Present your curation/);
+  assert.doesNotMatch(dialog.textContent,/GitHub|caption/i);
  }finally{t.close()}
 });

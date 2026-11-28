@@ -2923,3 +2923,21 @@ body #home-view h1.hero-editorial{
  color: var(--ink);
  font: inherit;
 }
+
+.curation-eye-tab{width:36px;height:auto;min-height:124px;padding:10px 6px;gap:9px}
+.artist-tab-label{writing-mode:vertical-rl;font-size:.77rem;letter-spacing:.035em}
+#artist-archive{padding:clamp(1rem,4vw,4rem) 0}
+#artist-archive h1{font-size:clamp(2.5rem,8vw,7rem);line-height:1}
+#archive-curations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem}
+.artist-archive-entry{display:grid;gap:.5rem;padding:.75rem;border:1px solid var(--line);border-radius:12px}
+.artist-archive-entry img{width:100%;height:clamp(200px,35vw,440px);object-fit:contain}
+.artist-archive-entry span{font-size:.9rem}
+body[data-view="artist"] :is(#artist-title,#archive-name){font-family:var(--artist-display,Computerist),sans-serif!important}
+body[data-artist-room="postphotography"]{--artist-display:"TwentyX Liner"}
+body[data-artist-room="sketchbook"]{--artist-display:"TwentyX Deco Mood"}
+body[data-artist-room="fine-art"]{--artist-display:"TwentyX Heritage"}
+body[data-artist-room="illustration"]{--artist-display:"TwentyX Cartoon Paint"}
+body:is([data-theme="analog"],[data-theme="nostalgia"]){--artist-display:"Analog Pixel Calculon"}
+body[data-theme="heritage"]{--artist-display:"Heritage Stellari"}
+body[data-theme="glitch"]{--artist-display:"Analog Multivac"}
+body[data-theme="alien"]{--artist-display:"TwentyX Bioliquid"}

@@ -39,7 +39,8 @@ test('every current artist has a directly downloadable QR brochure fallback',()=
   assert.match(svg,/data:image\/png;base64,/,'QR code must be embedded');
   assert.match(svg,/PRESENTED BY ARTVISION/);
   assert.match(svg,/aria-label="TwentyX"/);
-  assert.match(svg,/20 WORKS  \|  COLLECTOR&apos;S EDITION/);
+  assert.match(svg,/Twenty works curated by /);
+  assert.ok(svg.includes("@"+h+" on X"));
   assert.match(svg,/TwentyX Presented By ArtVision/);
   assert.match(svg,new RegExp('/@'+h+'/'));
  }
@@ -49,8 +50,12 @@ test('new header fits long artist names and preserves existing art and QR pixels
  const artist={name:'👁️ A Very Long Exhibition Artist Name 🎨',date:'2026-11-14'};
  const header=await brochureHeader(artist,'testartist');
  assert.match(header,/aria-label="A Very Long Exhibition Artist Name"/);
- assert.match(header,/x="76" y="[^"]+" width="928" height="[^"]+" preserveAspectRatio="none"/);
- assert.match(header,/@testartist  \|  20 WORKS  \|  COLLECTOR&apos;S EDITION  \|  2026-11-14/);
+ assert.match(header,/data-artist-font="Computerist"/i);
+ assert.match(header,/Twenty works curated by A Very Long Exhibition Artist Name\./);
+ assert.match(header,/@testartist on X/);
+ assert.match(header,/Curated November 14, 2026/);
+ assert.match(brochureHeader(artist,'stunnifer'),/data-artist-font="Liner"/i);
+ assert.match(brochureHeader(artist,'stunnifer','nostalgia'),/data-artist-font="Pixel Calculon"/i);
  const original=await sharp({create:{width:1080,height:1350,channels:3,background:'#17223b'}}).png().toBuffer();
  const refreshed=await refreshBrochurePng(original,header);
  const lowerPage=input=>sharp(input).extract({left:0,top:384,width:1080,height:966})

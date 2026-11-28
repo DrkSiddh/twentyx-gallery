@@ -36,6 +36,11 @@ const THEMES={
   text:'#fff4f7',muted:'#e9daeb',accent:'#ffd0d9',
   stops:['#311640','#86627E','#C76A9E','#EED6BB']
  },
+ alien:{
+  name:'Alien',bg:'#0a1018',deep:'#203746',frame:'#85efc4',
+  text:'#e4faf0',muted:'#a8bef1',accent:'#abf5e2',
+  stops:['#0a1018','#203746','#193737','#0a1018']
+ },
  glitch:{
   name:'Glitch Redlight',bg:'#10070c',deep:'#5b101d',frame:'#fb9dc4',
   text:'#fff0f5',muted:'#edc7d6',accent:'#ffd0dc',
@@ -60,7 +65,7 @@ async function renderThemeBrochure(artist,theme,mosaic){
  '<rect width="1080" height="1350" fill="'+color.bg+'" opacity=".73"/>',
  '<path d="M0 8H1080" stroke="'+color.accent+'" stroke-width="15"/>',
  '<rect x="22" y="22" width="1036" height="1306" rx="10" fill="none" stroke="'+color.frame+'" stroke-opacity=".61"/>',
- await brochureHeader(artist,handle),
+ brochureHeader(artist,handle,theme),
  '<rect x="64" y="387" width="952" height="755" rx="10" fill="'+color.bg+'" stroke="'+color.frame+'" stroke-opacity=".62" stroke-width="2"/>',
  // Extracted 20-artwork mosaic from the existing actual-art brochure, untouched.
  '<image x="76" y="399" width="928" height="741" href="data:image/png;base64,'+mosaic.toString('base64')+'"/>',
