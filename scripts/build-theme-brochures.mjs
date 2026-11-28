@@ -8,6 +8,7 @@
  * taken from user-supplied case-sensitive Themes/ folder.
  */
 import fs from 'node:fs';
+import {brochureHeader} from './brochure-header.mjs';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import {pathToFileURL} from 'node:url';
@@ -51,7 +52,6 @@ async function renderThemeBrochure(artist,theme,mosaic){
  const qr=(await QRCode.toDataURL('https://twentyx.artvision.today/@'+handle+'/',{
   margin:2,errorCorrectionLevel:'H',width:156,color:{dark:color.bg,light:'#ffffff'}
  })).split(',')[1];
- const name=safe(artist.name),titleSize=artist.name.length>32?33:artist.name.length>20?43:artist.name.length>12?51:69;
  const svg=[
  '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">',
  '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'+stops+'</linearGradient></defs>',
@@ -60,12 +60,7 @@ async function renderThemeBrochure(artist,theme,mosaic){
  '<rect width="1080" height="1350" fill="'+color.bg+'" opacity=".73"/>',
  '<path d="M0 8H1080" stroke="'+color.accent+'" stroke-width="15"/>',
  '<rect x="22" y="22" width="1036" height="1306" rx="10" fill="none" stroke="'+color.frame+'" stroke-opacity=".61"/>',
- '<text x="64" y="73" font-family="sans-serif" font-size="21" font-weight="bold" letter-spacing="4" fill="'+color.accent+'">ARTVISION / '+safe(color.name).toUpperCase()+'</text>',
- '<text x="62" y="183" font-family="sans-serif" font-size="113" font-weight="800" letter-spacing="-4" fill="'+color.text+'">TWENTYX</text>',
- '<line x1="65" y1="208" x2="1015" y2="208" stroke="'+color.frame+'" stroke-opacity=".65"/>',
- '<text x="65" y="253" font-family="sans-serif" font-size="21" letter-spacing="3" fill="'+color.accent+'">AN ARTIST-CURATED EXHIBITION</text>',
- '<text x="65" y="333" font-family="sans-serif" font-size="'+titleSize+'" font-weight="bold" fill="'+color.text+'">CURATED BY '+name+'</text>',
- '<text x="68" y="367" font-family="sans-serif" font-size="21" fill="'+color.muted+'">@'+safe(handle)+'   /   20 WORKS   /   '+safe(artist.date||'')+'</text>',
+ await brochureHeader(artist,handle),
  '<rect x="64" y="387" width="952" height="755" rx="10" fill="'+color.bg+'" stroke="'+color.frame+'" stroke-opacity=".62" stroke-width="2"/>',
  // Extracted 20-artwork mosaic from the existing actual-art brochure, untouched.
  '<image x="76" y="399" width="928" height="741" href="data:image/png;base64,'+mosaic.toString('base64')+'"/>',

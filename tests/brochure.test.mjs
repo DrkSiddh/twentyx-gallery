@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import {brochureHeader,refreshBrochurePng} from '../scripts/brochure-header.mjs';
 import {makeBrochure} from '../scripts/welcome.mjs';
 import {readFileSync,existsSync} from 'node:fs';
 
@@ -36,8 +37,23 @@ test('every current artist has a directly downloadable QR brochure fallback',()=
   const svg=readFileSync(file,'utf8');
   assert.equal((svg.match(/href="https:\/\/pbs\.twimg\.com\/media\//g)||[]).length,20);
   assert.match(svg,/data:image\/png;base64,/,'QR code must be embedded');
-  assert.match(svg,/CURATED BY /);
+  assert.match(svg,/PRESENTED BY ARTVISION/);
+  assert.match(svg,/aria-label="TwentyX"/);
+  assert.match(svg,/20 WORKS  \|  COLLECTOR&apos;S EDITION/);
   assert.match(svg,/TwentyX Presented By ArtVision/);
   assert.match(svg,new RegExp('/@'+h+'/'));
  }
+});
+
+test('new header fits long artist names and preserves existing art and QR pixels',async()=>{
+ const artist={name:'👁️ A Very Long Exhibition Artist Name 🎨',date:'2026-11-14'};
+ const header=await brochureHeader(artist,'testartist');
+ assert.match(header,/aria-label="A Very Long Exhibition Artist Name"/);
+ assert.match(header,/x="76" y="[^"]+" width="928" height="[^"]+" preserveAspectRatio="none"/);
+ assert.match(header,/@testartist  \|  20 WORKS  \|  COLLECTOR&apos;S EDITION  \|  2026-11-14/);
+ const original=await sharp({create:{width:1080,height:1350,channels:3,background:'#17223b'}}).png().toBuffer();
+ const refreshed=await refreshBrochurePng(original,header);
+ const lowerPage=input=>sharp(input).extract({left:0,top:384,width:1080,height:966})
+  .removeAlpha().raw().toBuffer();
+ assert.deepEqual(await lowerPage(refreshed),await lowerPage(original));
 });

@@ -11,6 +11,7 @@
  * New validated artist records are always rendered on the next publication.
  */
 import fs from 'node:fs';
+import {brochureHeader,refreshBrochurePng} from './brochure-header.mjs';
 import {hasAdmissionEvidence} from './admissions.mjs';
 import QRCode from 'qrcode';
 import {inflateRawSync} from 'node:zlib';
@@ -118,14 +119,19 @@ const svgEsc=esc;
 for(const artist of ordered){
  const h=handle(artist).toLowerCase();
  const id=idOf(artist);
- const name=svgEsc(artist.name);
- const slug='welcome/'+h+'-'+id+'.svg';
+ const base='welcome/'+h+'-'+id;
+ const header=await brochureHeader(artist,h);
+ const pngPath=base+'.png';
+ if(fs.existsSync(pngPath)){
+  const original=fs.readFileSync(pngPath);
+  const refreshed=await refreshBrochurePng(original,header);
+  if(!original.equals(refreshed))fs.writeFileSync(pngPath,refreshed);
+ }
  const qr=await QRCode.toDataURL('https://twentyx.artvision.today/@'+h+'/',{
    width:160,margin:2,errorCorrectionLevel:'H',
    color:{dark:'#151329',light:'#ffffff'}
  });
  const qrData=qr.replace(/^data:image\/png;base64,/,'');
- const titleSize=artist.name.length>24?39:artist.name.length>15?50:artist.name.length>10?62:76;
  const works=artist.media.map((url,i)=>{
    const x=76+(i%5)*187,y=399+Math.floor(i/5)*187;
    return '<rect x="'+(x-2)+'" y="'+(y-2)+'" width="184" height="184" fill="#15182d" stroke="#fffc"/>'+
@@ -140,12 +146,7 @@ for(const artist of ordered){
  '<rect width="1080" height="1350" fill="url(#bg)"/>',
  '<path d="M0 8H1080" stroke="url(#chrome)" stroke-width="16"/>',
  '<rect x="22" y="22" width="1036" height="1306" rx="9" fill="none" stroke="#f4a2c8" stroke-opacity=".42"/>',
- '<text x="64" y="74" font-family="sans-serif" font-size="22" font-weight="bold" letter-spacing="4" fill="#f4a2c8">ARTVISION / MULTIDIMENSIONAL EXHIBITION</text>',
- '<text x="62" y="190" font-family="Dune Rise, sans-serif" font-size="115" font-weight="bold" fill="url(#chrome)">TWENTYX</text>',
- '<line x1="65" y1="209" x2="1015" y2="209" stroke="#f4a2c8" stroke-opacity=".55"/>',
- '<text x="65" y="253" font-family="sans-serif" font-size="23" letter-spacing="3" fill="#f4a2c8">WELCOME TO THE EXHIBITION</text>',
- '<text x="65" y="329" font-family="sans-serif" font-size="'+titleSize+'" font-weight="bold" fill="#fff5fc">CURATED BY '+name+'.</text>',
- '<text x="67" y="364" font-family="sans-serif" font-size="20" fill="#ddd0e8">@'+h+'  /  20 WORKS  /  '+svgEsc(artist.date||'')+'</text>',
+ header,
  '<rect x="64" y="385" width="952" height="758" rx="10" fill="#100f21" stroke="#ffffff" stroke-opacity=".2"/>',
  works,
  '<rect x="65" y="1168" width="146" height="146" rx="5" fill="#fff"/>',
@@ -155,7 +156,7 @@ for(const artist of ordered){
  '<text x="241" y="1293" font-family="sans-serif" font-size="19" fill="#f4a2c8">#TWENTYX  &#8226;  Twenty works of art on X</text>',
  '</svg>'
  ].join('\n');
- fs.writeFileSync(slug,poster);
+ fs.writeFileSync(base+'.svg',poster);
 }
 
 // Match the chosen visitor theme in downloadable brochures, retaining all

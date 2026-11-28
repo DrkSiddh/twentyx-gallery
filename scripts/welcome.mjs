@@ -6,6 +6,7 @@
  * If any media cannot be fetched, we do not publish an incomplete brochure.
  */
 import fs from 'node:fs';
+import {brochureHeader} from './brochure-header.mjs';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import {pathToFileURL} from 'node:url';
@@ -50,18 +51,11 @@ export async function makeBrochure(a,{loadImage=getThumb}={}){
  if(tiles.some(b=>!Buffer.isBuffer(b)))throw Error('Incomplete media retrieval');
  const code=await QRCode.toDataURL(ROOT+'@'+handle.toLowerCase()+'/',{margin:2,errorCorrectionLevel:'H',width:170,color:{dark:'#151329',light:'#ffffff'}});
  const qrBase64=code.split(',')[1];
- const name=ESC(a.name),at=ESC(handle);
- const titleSize=a.name.length>26?36:a.name.length>18?44:a.name.length>12?52:68;
  const font='font-family="Inter,DejaVu Sans,sans-serif"';
  const lines=[
  '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">',
  backdrop(),
- '<text x="65" y="79" '+font+' font-size="20" font-weight="750" letter-spacing="5" fill="#f4a2c8">ARTVISION PRESENTS     /     A MULTIDIMENSIONAL EXHIBITION</text>',
- '<text x="62" y="181" font-family="Dune Rise,Inter,sans-serif" font-weight="900" font-size="109" letter-spacing="-4" fill="url(#chrome)">TWENTYX</text>',
- '<line x1="66" y1="206" x2="1014" y2="206" stroke="#f4a2c8" stroke-opacity=".45"/>',
- '<text x="65" y="249" '+font+' font-size="17" font-weight="700" letter-spacing="5" fill="#f4a2c8">WELCOME TO THE EXHIBITION</text>',
- '<text x="62" y="329" '+font+' font-size="'+titleSize+'" font-weight="850" fill="#fff7fb">CURATED BY '+name+'.</text>',
- '<text x="68" y="359" '+font+' font-size="23" fill="#d4c7de">@'+at+'     ·     20 / 20 WORKS     ·     '+ESC(a.date||'')+'</text>',
+ await brochureHeader(a,handle),
  '<rect x="64" y="386" width="952" height="756" rx="11" fill="#100e20" stroke="#ffffff" stroke-opacity=".15" stroke-width="2"/>'
  ];
  const left=76,top=399,size=180,gap=7;

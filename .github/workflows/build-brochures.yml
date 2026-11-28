@@ -5,6 +5,7 @@ on:
     paths:
       - "artists.json"
       - "scripts/welcome.mjs"
+      - "scripts/brochure-header.mjs"
       - "scripts/build-site.mjs"
       - "scripts/build-theme-brochures.mjs"
       - "styles.css"
