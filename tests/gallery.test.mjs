@@ -21,7 +21,6 @@ function fixture(){
  writeFileSync(join(dir,'data/withdrawn-artists.json'),readFileSync('data/withdrawn-artists.json'));
  writeFileSync(join(dir,'scripts/curation-rooms.mjs'),readFileSync('scripts/curation-rooms.mjs'));
  writeFileSync(join(dir,'scripts/admissions.mjs'),readFileSync('scripts/admissions.mjs'));
- writeFileSync(join(dir,'data/legacy-exhibition-ids.json'),readFileSync('data/legacy-exhibition-ids.json'));
  const run=env=>spawnSync(process.execPath,['scripts/publish.mjs'],{cwd:dir,encoding:'utf8',env:{...process.env,...env}});
  const get=path=>JSON.parse(readFileSync(join(dir,path),'utf8'));
  const cleanup=()=>rmSync(dir,{force:true,recursive:true});

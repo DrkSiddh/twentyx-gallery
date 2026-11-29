@@ -61,7 +61,8 @@ function renderCard(a,index,total){
 // Server render only the selected Post Photography room to prevent an
 // uncurated anime-heavy flash before the client-side gallery initializes.
 const frontRoom=new Set(ROOM_HANDLES.postphotography);
-const firstRoom=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()));
+const postPhotography=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()));
+const firstRoom=postPhotography.length ? postPhotography : ordered;
 const initial=firstRoom.map((a,i)=>renderCard(a,i,firstRoom.length)).join('\n');
 const seed=JSON.stringify(ordered).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 let output=html;

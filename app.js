@@ -68,7 +68,7 @@ function renderCurationTabs(){
   const count=curationArtists(id).length;
   item.querySelector('.curation-tab-count').textContent=String(count);
   // The fallback room returns automatically if new unclassified art is admitted.
-  item.hidden=['other','anime'].includes(id)&&count===0;
+  item.hidden=id!=='all'&&count===0;
  });
  const selected=CURATION_TABS.find(tab=>tab.id===activeCuration);
  byId('curation-description').textContent=selected.description;
@@ -1258,6 +1258,7 @@ async function load(){
  // Paint all twenty artworks immediately, without a network request.
  if(seeded.length){
   artists=seeded;
+  if(!curationArtists(activeCuration).length)activeCuration='all';
   byId('artist-count').textContent=artists.length;
   byId('work-count').textContent=(artists.length*20).toLocaleString();
   renderRoute();
