@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 1350" width="1080" height="1350">
 <metadata>https://twentyx.artvision.today/@ciphervoss/</metadata>
-<defs><linearGradient id="curation-palette" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#201826"/><stop offset=".62" stop-color="#412d43"/><stop offset="1" stop-color="#201826"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#curation-palette)" d="M0 0H1080V1350H0Z "/><path d="M0 8H1080" stroke="#d9bfd3" stroke-width="15"/><rect x="22" y="22" width="1036" height="1306" rx="9" fill="none" stroke="#d9bfd3" stroke-opacity=".55"/>
+<defs><linearGradient id="curation-palette" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#1e1b20"/><stop offset=".62" stop-color="#443b4a"/><stop offset="1" stop-color="#1e1b20"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#curation-palette)" d="M0 0H1080V1350H0Z "/><path d="M0 8H1080" stroke="#d9cae3" stroke-width="15"/><rect x="22" y="22" width="1036" height="1306" rx="9" fill="none" stroke="#d9cae3" stroke-opacity=".55"/>
 <g id="brochure-header" role="group" aria-label="Cipher Voss">
 <defs>
 <radialGradient id="brochure-light"><stop stop-color="#bc8eba" stop-opacity=".24"/><stop offset="1" stop-color="#bc8eba" stop-opacity="0"/></radialGradient>
