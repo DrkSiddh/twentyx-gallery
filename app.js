@@ -641,6 +641,17 @@ function sourceArtistsFromArtworkDOM(){
  });
  return sortArtists(result);
 }
+function isJoinedWork(artist){return artistID(artist)===JOINED_WORK_POST}
+function joinedWork(artist){
+ const figure=create('div','joined-work');
+ figure.setAttribute('role','img');
+ figure.setAttribute('aria-label','Artwork by '+artist.name+' assembled from 20 slices');
+ artist.media.forEach(url=>{
+  const slice=create('img');slice.src=url;slice.alt='';slice.loading='lazy';slice.decoding='async';slice.referrerPolicy='no-referrer';
+  figure.append(slice);
+ });
+ return figure;
+}
 function curationDate(a){
  const [year,month,day]=String(a.date||'').split('-');
  return year&&month&&day?day+' '+month+' '+year+' curation':'Artist curation';
@@ -705,7 +716,11 @@ function renderHome(){
  shown.forEach((a,index)=>{
   const card=create('article','collection-card');card.id='artist-'+artistID(a);card.dataset.artistHandle=artistHandle(a).toLowerCase();
   const grid=create('div','card-mosaic');
-  a.media.forEach((_,i)=>grid.append(makeTile(a,i)));
+  if(isJoinedWork(a)){
+   const entry=button('','joined-work-link',()=>goArtist(a));
+   entry.setAttribute('aria-label','Explore the complete artwork by '+a.name);
+   entry.append(joinedWork(a));grid.append(entry);
+  }else a.media.forEach((_,i)=>grid.append(makeTile(a,i)));
   card.append(grid);
   // The gallery image begins at the very top; the main action stays in
   // its upper-right corner rather than following the entire image wall.
@@ -716,7 +731,7 @@ function renderHome(){
   const title=create('h3','card-name');title.append(button(a.name,'artist-name-link',()=>goArtist(a)));titleWrap.append(title);
   const labels=create('div','card-labels');
   labels.append(create('div','card-handle','@'+artistHandle(a)+' on X'));
-  labels.append(create('span','card-count','20 works'));
+  labels.append(create('span','card-count',isJoinedWork(a)?'One work · 20 slices':'20 works'));
   titleWrap.append(labels);
   head.append(titleWrap);
   card.append(head);
@@ -731,7 +746,7 @@ function renderHome(){
  });
  if(!shown.length)root.append(create('div','empty','No artists match this search. Try another name or handle.'));
  const label=q?'Search results':CURATION_TABS.find(tab=>tab.id===activeCuration).name;
- byId('home-status').textContent=shown.length+' exhibitions · '+label+' · Newest first · 20 works each';
+ byId('home-status').textContent=shown.length+' exhibitions · '+label+' · Newest first';
  attachCardTilt(root);
  revealCards(root);
 }
@@ -780,14 +795,29 @@ function renderArtist(a){
  colorFromArtwork(a.media[0],a);
  byId('artist-title').textContent=a.name;
  fitArtistHeadlines();
- byId('artist-handle').textContent='@'+artistHandle(a)+' on X · 20 works';
+ const joined=isJoinedWork(a);
+ byId('artist-handle').textContent='@'+artistHandle(a)+' on X · '+(joined?'One work in 20 slices':'20 works');
+ byId('wall-mode').hidden=joined;
+ byId('spatial-mode').hidden=joined;
+ byId('artist-wall').closest('.artist-room-display').setAttribute('aria-label',joined?'One work assembled from 20 original slices':'Twenty original artworks');
  byId('artist-date').textContent=curationDate(a);
  byId('artist-all-curations').hidden=artistCurations(a).length<2;
  byId('artist-all-curations').href=artistPath(a);
  byId('follow-link').href=followIntent(a);byId('follow-link').dataset.follow='true';
  byId('original-link').href=a.postUrl;
  const wall=byId('artist-wall');wall.replaceChildren();
- a.media.forEach((_,i)=>wall.append(makeTile(a,i)));
+ wall.classList.toggle('joined-wall',joined);
+ if(joined){
+  const scroll=create('div','joined-work-scroll');
+  scroll.append(joinedWork(a));
+  const zoom=button('Zoom in','ghost joined-work-zoom',()=>{
+   const enlarged=scroll.classList.toggle('is-enlarged');
+   zoom.textContent=enlarged?'Fit artwork':'Zoom in';
+   zoom.setAttribute('aria-pressed',String(enlarged));
+  });
+  zoom.setAttribute('aria-pressed','false');
+  wall.append(zoom,scroll);
+ }else a.media.forEach((_,i)=>wall.append(makeTile(a,i)));
  revealCards(wall);
  spatialIndex=0;
  changeMode('wall');
@@ -903,7 +933,8 @@ function showCinema(fullscreen=false){
 function startCinema(list,artistIndex,artIndex,autoplay){
  if(!list.length)return;
  lastFocus=document.activeElement;
- viewerArtists=list.slice();viewerArtistIndex=artistIndex||0;viewerWorkIndex=artIndex||0;
+ viewerArtists=list.slice();viewerArtistIndex=artistIndex||0;
+ viewerWorkIndex=isJoinedWork(viewerArtists[viewerArtistIndex])?0:artIndex||0;
  if(byId('selection-modal').open)byId('selection-modal').close();
  showCinema(Boolean(autoplay));renderCinema();setPlaying(Boolean(autoplay)&&!prefersReduced);
 }
@@ -912,8 +943,18 @@ function renderCinema(){
  const a=viewerArtists[viewerArtistIndex];
  byId('cinema-artist').textContent=a.name;
  byId('cinema-follow').href=followIntent(a);byId('cinema-follow').dataset.follow='true';
- byId('cinema-progress').textContent=String(viewerWorkIndex+1).padStart(2,'0')+' / 20';
+ const joined=isJoinedWork(a);
+ byId('cinema-progress').textContent=joined?'One work · 20 slices':String(viewerWorkIndex+1).padStart(2,'0')+' / 20';
  const image=byId('cinema-img');
+ const viewport=image.parentElement;
+ viewport.querySelector('.joined-work')?.remove();
+ image.hidden=joined;
+ if(joined){
+  const work=joinedWork(a);work.classList.add('cinema-joined-work');
+  image.after(work);
+  setArtBackdrop(viewport,a.media[0]);
+  return;
+ }
  image.src=a.media[viewerWorkIndex];
  colorFromArtwork(a.media[viewerWorkIndex],a);
  setArtBackdrop(byId('cinema').querySelector('.cinema-viewport'),a.media[viewerWorkIndex]);
@@ -921,10 +962,14 @@ function renderCinema(){
  image.style.animation='none';void image.offsetWidth;image.style.animation='';
  // No thumbnail strip in cinema: the current artwork fills the entire stage.
 }
+function cinemaWorkCount(artist){return isJoinedWork(artist)?1:artist.media.length}
 function cinemaStep(delta){
  viewerWorkIndex+=delta;
- if(viewerWorkIndex>=20){viewerWorkIndex=0;viewerArtistIndex=(viewerArtistIndex+1)%viewerArtists.length}
- if(viewerWorkIndex<0){viewerWorkIndex=19;viewerArtistIndex=(viewerArtistIndex+viewerArtists.length-1)%viewerArtists.length}
+ if(viewerWorkIndex>=cinemaWorkCount(viewerArtists[viewerArtistIndex])){viewerWorkIndex=0;viewerArtistIndex=(viewerArtistIndex+1)%viewerArtists.length}
+ if(viewerWorkIndex<0){
+  viewerArtistIndex=(viewerArtistIndex+viewerArtists.length-1)%viewerArtists.length;
+  viewerWorkIndex=cinemaWorkCount(viewerArtists[viewerArtistIndex])-1;
+ }
  renderCinema();
 }
 function cinemaArtistStep(delta){

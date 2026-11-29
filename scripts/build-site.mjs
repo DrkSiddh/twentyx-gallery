@@ -23,7 +23,8 @@ const html=load('src/index.template.html');
 const css=load('styles.css')+'\n@font-face{font-family:"Computerist";src:url("data:font/ttf;base64,'+
  computerist.toString('base64')+'") format("truetype");font-display:swap}\n';
 const arrivalSpotlightPost='2124689739081023575';
-const javascript='const ARRIVAL_SPOTLIGHT_POST='+JSON.stringify(arrivalSpotlightPost)+';\n'+'const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
+const joinedWorkPost='2121401555081716009';
+const javascript='const JOINED_WORK_POST='+JSON.stringify(joinedWorkPost)+';\n'+'const ARRIVAL_SPOTLIGHT_POST='+JSON.stringify(arrivalSpotlightPost)+';\n'+'const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
 const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];
@@ -51,10 +52,13 @@ const formatCuration=date=>{
 };
 function renderCard(a,index,total){
  const title=esc(a.name),artistHandle=esc(handle(a)),date=esc(a.date||''),slug=artistHandle.toLowerCase();
- const originals=a.media.map((u,i)=>'<a class="artwork-thumb" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Work '+(i+1)+' of 20 by '+title+'"><img src="'+esc(u)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Artwork '+(i+1)+' by '+title+'"></a>').join('');
+ const joined=idOf(a)===joinedWorkPost;
+ const originals=joined
+  ? '<a class="joined-work-link" href="/@'+slug+'/"><div class="joined-work" role="img" aria-label="One artwork by '+title+' assembled from 20 slices">'+a.media.map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">').join('')+'</div></a>'
+  : a.media.map((u,i)=>'<a class="artwork-thumb" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Work '+(i+1)+' of 20 by '+title+'"><img src="'+esc(u)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Artwork '+(i+1)+' by '+title+'"></a>').join('');
  return '<article class="collection-card" data-artist-handle="'+slug+'" id="artist-'+idOf(a)+'">'
   +'<div class="card-mosaic">'+originals+'</div>'
-  +'<div class="card-meta"><span class="collection-sequence">'+String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0')+'</span><div class="card-heading"><h3 class="card-name"><a class="artist-name-link" href="/@'+slug+'/?artist='+idOf(a)+'">'+title+'</a></h3><div class="card-labels"><span class="card-handle">@'+artistHandle+' on X</span><span class="card-count">20 works</span></div></div></div>'
+  +'<div class="card-meta"><span class="collection-sequence">'+String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0')+'</span><div class="card-heading"><h3 class="card-name"><a class="artist-name-link" href="/@'+slug+'/?artist='+idOf(a)+'">'+title+'</a></h3><div class="card-labels"><span class="card-handle">@'+artistHandle+' on X</span><span class="card-count">'+(joined?'One work · 20 slices':'20 works')+'</span></div></div></div>'
   +'<div class="card-footer"><span class="card-date" data-raw-date="'+date+'">'+esc(formatCuration(a.date))+'</span>'
   +'<div class="card-link-actions"><a class="pill primary" href="https://twitter.com/intent/follow?screen_name='+artistHandle+'" data-follow="true" target="_blank" rel="noopener noreferrer">Follow on X ↗</a>'
   +'<a class="ghost" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer">Original post ↗</a></div></div></article>';

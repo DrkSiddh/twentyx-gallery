@@ -3019,3 +3019,49 @@ body[data-theme="alien"]{--artist-display:"TwentyX Bioliquid"}
 #curation-wtf-panel { margin-top: 12px; }
 #curation-wtf-panel h3 { margin: 0 0 8px; }
 #curation-wtf-panel p { margin: 0 0 12px; line-height: 1.5; }
+
+/* Larger exhibition previews and a responsive artist index. */
+#home-gallery.home-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(20px,3vw,44px)!important}
+#home-gallery.home-gallery>.collection-card:only-child{grid-column:1/-1!important}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic{
+ display:grid!important;grid-auto-flow:column;grid-auto-columns:47%;grid-template-columns:none!important;
+ grid-template-rows:auto;columns:auto!important;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;
+}
+#home-gallery .collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic .artwork-thumb{
+ display:grid!important;place-items:center;aspect-ratio:1;width:100%;height:auto!important;margin:0!important;scroll-snap-align:start;
+}
+#home-gallery .collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic img{
+ display:block;width:100%;height:100%!important;max-height:none!important;object-fit:contain;
+}
+body[data-view="artist"] .artist-room-display .artist-wall{column-count:2}
+#home-gallery.home-gallery>.collection-card[data-artist-handle="ciphervoss"] .card-mosaic{
+ display:block!important;overflow:visible;
+}
+#home-gallery .joined-work-link{display:block;width:100%;max-width:min(100%,480px);margin:auto;padding:0;border:0;background:none;cursor:pointer}
+.joined-work{display:grid;grid-template-columns:repeat(5,54fr 54fr 54fr 55fr);gap:0;aspect-ratio:1085/1450}
+.joined-work img{display:block;width:100%;height:100%;min-width:0;object-fit:fill}
+body[data-view="artist"] .artist-room-display .joined-wall{column-count:1}
+.joined-work-scroll{overflow-x:auto;margin-top:12px}
+.joined-work-scroll .joined-work{width:min(100%,740px);margin-inline:auto}
+.joined-work-scroll.is-enlarged .joined-work{width:max(140%,850px);margin-inline:0}
+.view-switch[hidden]{display:none!important}
+.footer{
+ display:grid;grid-template-columns:minmax(10rem,.75fr) minmax(0,2fr);gap:clamp(16px,4vw,48px);
+ padding:clamp(20px,4vw,52px);border-radius:0;border-width:1px 0 0;
+ background:linear-gradient(155deg,#151722,#14151b 65%);
+}
+.footer-brand{display:grid;align-content:start;gap:8px}
+.footer-brand>span:last-child{font-size:.8rem;letter-spacing:.09em;color:#bac4da}
+.footer-wordmark{font:inherit;font-size:clamp(2rem,4vw,3.75rem);line-height:1}
+.footer .artist-credits-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.footer .footer-actions{grid-column:1/-1;margin:0;padding-top:.75rem;justify-content:space-between}
+@media(max-width:680px){
+ #home-gallery.home-gallery{grid-template-columns:minmax(0,1fr)!important}
+ body[data-view="artist"] .artist-room-display .artist-wall{column-count:1}
+ .footer{grid-template-columns:minmax(0,1fr)}
+}
+.mode-btn[hidden],#cinema-img[hidden]{display:none!important}
+#cinema.active .cinema-joined-work{
+ width:min(92vw,calc(76dvh * 1085 / 1450));height:auto;margin:auto;position:relative;z-index:2;
+}
+#cinema.active .cinema-joined-work img{object-fit:fill!important}
