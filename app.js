@@ -27,7 +27,6 @@ const CURATION_TABS=[
 // Select square originals for the wide Abstract feature without altering exhibition order.
 const ABSTRACT_PREVIEWS=new Map([['2124689739081023575',2],['2125304690447700450',14]]);
 const previewWork=artist=>({artist,index:ABSTRACT_PREVIEWS.get(artistID(artist))??0});
-const ANIME_POSTS=new Set(['2124865554229989623']);
 const CURATED_HANDLES=new Set(CURATION_TABS.filter(t=>!['other','all'].includes(t.id)).flatMap(t=>t.handles));
 let activeCuration='postphotography';
 function inCuration(a,id){
@@ -69,7 +68,7 @@ function renderCurationTabs(){
   const count=curationArtists(id).length;
   item.querySelector('.curation-tab-count').textContent=String(count);
   // The fallback room returns automatically if new unclassified art is admitted.
-  item.hidden=id==='other'&&count===0;
+  item.hidden=['other','anime'].includes(id)&&count===0;
  });
  const selected=CURATION_TABS.find(tab=>tab.id===activeCuration);
  byId('curation-description').textContent=selected.description;

@@ -16,13 +16,13 @@ import {hasAdmissionEvidence} from './admissions.mjs';
 import QRCode from 'qrcode';
 import {computerist} from './brochure-fonts.mjs';
 import {brochureBackdrop,curationPalette,defaultPalette,readMosaic} from './brochure-palette.mjs';
-import {ROOM_HANDLES} from './curation-rooms.mjs';
+import {ANIME_POSTS, ROOM_HANDLES} from './curation-rooms.mjs';
 
 const load=file=>fs.readFileSync(file,'utf8');
 const html=load('src/index.template.html');
 const css=load('styles.css')+'\n@font-face{font-family:"Computerist";src:url("data:font/ttf;base64,'+
  computerist.toString('base64')+'") format("truetype");font-display:swap}\n';
-const javascript='const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+load('app.js');
+const javascript='const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
 const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];

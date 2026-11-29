@@ -8,3 +8,5 @@ export const ROOM_HANDLES = {
  'other': [],
  'all': [],
 };
+
+export const ANIME_POSTS = ['2124865554229989623'];
