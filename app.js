@@ -523,8 +523,10 @@ function renderFeaturedArtists(){
  const gallery=byId('featured-six-gallery');if(!gallery)return;
  const abstracts=curationArtists('abstract');
  const featured=featureArtists().filter(artist=>!inCuration(artist,'abstract'));
- const offset=featured.length?featureVisit%featured.length:0;
- const highlighted=[...featured.slice(offset),...featured.slice(0,offset)];
+ const opening=['giselxphoto','ctwlk'].map(handle=>featured.find(artist=>artistHandle(artist).toLowerCase()===handle)).filter(Boolean);
+ const rest=featured.filter(artist=>!opening.includes(artist));
+ const offset=rest.length?featureVisit%rest.length:0;
+ const highlighted=[...opening,...rest.slice(offset),...rest.slice(0,offset)];
  const signature=highlighted.map(artistID).join(',')+'|'+abstracts.map(artistID).join(',');
  if(signature===featuredArtistsSignature)return;
  featuredArtistsSignature=signature;
@@ -753,6 +755,7 @@ function renderHome(){
  shown.forEach((a,index)=>{
   const card=create('article','collection-card');card.id='artist-'+artistID(a);card.dataset.artistHandle=artistHandle(a).toLowerCase();
   const grid=create('div','card-mosaic');
+  setArtBackdrop(grid,a.media[previewIndex(a)]);
   if(isJoinedWork(a)){
    const entry=button('','joined-work-link',()=>goArtist(a));
    entry.setAttribute('aria-label','Explore the complete artwork by '+a.name);
@@ -992,11 +995,13 @@ function renderCinema(){
   const work=joinedWork(a);work.classList.add('cinema-joined-work');
   image.after(work);
   setArtBackdrop(viewport,a.media[0]);
+  setArtBackdrop(byId('cinema').querySelector('.cinema-background'),a.media[0]);
   return;
  }
  image.src=a.media[viewerWorkIndex];
  colorFromArtwork(a.media[viewerWorkIndex],a);
- setArtBackdrop(byId('cinema').querySelector('.cinema-viewport'),a.media[viewerWorkIndex]);
+ setArtBackdrop(viewport,a.media[viewerWorkIndex]);
+ setArtBackdrop(byId('cinema').querySelector('.cinema-background'),a.media[viewerWorkIndex]);
  image.alt='Artwork '+(viewerWorkIndex+1)+' of 20 by '+a.name;
  image.style.animation='none';void image.offsetWidth;image.style.animation='';
  // No thumbnail strip in cinema: the current artwork fills the entire stage.
@@ -1114,11 +1119,42 @@ async function subscribeOpportunities(event){
   console.warn('Opportunity subscription could not be saved:',error.message);
  }finally{submit.disabled=false;submit.textContent='Join the ArtVision list ↗'}
 }
+async function playBlunder(){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio)return;
+ let context;
+ try{
+  context=new Audio();
+  await context.resume();
+  const start=context.currentTime;
+  [220,174.61,130.81].forEach((pitch,index)=>{
+   const at=start+index*.23;
+   const length=index===2?.38:.17;
+   const voice=context.createOscillator(), gain=context.createGain(), filter=context.createBiquadFilter();
+   voice.type='sawtooth';
+   voice.frequency.setValueAtTime(pitch,at);
+   voice.frequency.exponentialRampToValueAtTime(pitch*.78,at+length);
+   filter.type='lowpass';filter.frequency.setValueAtTime(760,at);
+   filter.frequency.exponentialRampToValueAtTime(300,at+length);
+   gain.gain.setValueAtTime(.001,at);
+   gain.gain.exponentialRampToValueAtTime(.07,at+.045);
+   gain.gain.exponentialRampToValueAtTime(.001,at+length);
+   voice.connect(filter).connect(gain).connect(context.destination);
+   voice.start(at);voice.stop(at+length);
+   if(index===2)voice.onended=()=>{void context.close().catch(()=>{})};
+  });
+ }catch{if(context)void context.close().catch(()=>{})}
+}
+
 function bindCurationIntake(){
  const tab=byId('curation-eye-tab');
  const dialog=byId('curation-intake');
  const input=byId('curation-post-url');
  const wtf=byId('curation-wtf'), panel=byId('curation-wtf-panel');
+ byId('reprimand-dev').addEventListener('click',()=>{
+  byId('reprimand-dialog').showModal();
+  void playBlunder();
+ });
  wtf.addEventListener('click',()=>{
   panel.hidden=!panel.hidden;
   wtf.setAttribute('aria-expanded',String(!panel.hidden));
@@ -1188,6 +1224,8 @@ function bindUI(){
   const guide=byId('guide-drawer');
   if(guide.open)guide.close();
   const intake=byId('curation-intake');
+  const reprimand=byId('reprimand-dialog');
+  if(reprimand.open)reprimand.close();
   if(intake.open)intake.close();
   removalHandle.value=currentArtist ? '@'+artistHandle(currentArtist) : '';
   if(!removal.open)removal.showModal();

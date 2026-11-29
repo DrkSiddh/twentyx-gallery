@@ -3106,3 +3106,82 @@ body[data-view="artist"] .artist-room-display .joined-wall{column-count:1}
 @media(hover:none){.museum-label{transform:none}}
 @media(max-width:640px){.abstract-carousels{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.museum-label{transition:none}}
+
+/* Let the artwork set the color of the room. */
+#home-gallery.home-gallery>.collection-card{
+ border:0!important;box-shadow:none!important;background:transparent!important;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic{
+ display:flex!important;align-items:flex-start;gap:0!important;isolation:isolate;
+ border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+ overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 26% 14%,#ffe4d52e,transparent 72%),var(--artwork-source,none) center/cover;
+ filter:blur(34px) saturate(1.18);opacity:.55;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic .artwork-thumb{
+ flex:0 0 100%;width:100%;height:clamp(220px,34vw,530px)!important;
+ min-height:0!important;padding:0!important;overflow:hidden;border:0!important;box-shadow:none!important;
+ background:transparent!important;scroll-snap-align:start;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic .artwork-thumb>img{
+ width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;
+}
+#home-gallery.home-gallery>.collection-card :is(.card-meta,.card-footer){border:0!important;background:transparent!important}
+.museum-carousel .artwork-carousel-track,.museum-frame{border:0;box-shadow:none;background:transparent}
+.museum-frame{padding:0}
+.museum-label,
+#featured-six-gallery .featured-six-label{
+ background:#201b2a6b!important;border:0!important;
+ backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+}
+#cinema.active{isolation:isolate}
+#cinema.active .cinema-background{
+ position:absolute;inset:-3%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse,#100d1b24,#100d1ba6),var(--artwork-source,none) center/cover no-repeat;
+ filter:blur(42px) saturate(1.2);opacity:.82;
+}
+#cinema.active,#cinema.active.playing.controls-hidden{grid-template-rows:minmax(0,1fr)!important}
+#cinema.active .cinema-viewport{padding:0}
+#cinema.active .cinema-viewport::before,#cinema.active .cinema-viewport::after{display:none}
+#cinema.active :is(.cinema-top,.cinema-bottom){
+ position:absolute;left:0;right:0;background:#15132166;backdrop-filter:blur(18px) saturate(1.32);
+}
+#cinema.active .cinema-top{top:0}
+#cinema.active .cinema-bottom{bottom:0}
+#cinema.active .cinema-viewport img#cinema-img{object-fit:contain!important}
+
+.guide-idea{border:0;padding:clamp(12px,2vw,24px) 0}
+#artist-join-guide{
+ display:inline-flex;position:relative;isolation:isolate;max-width:100%;text-align:left;
+ border-radius:999px;padding:.6em .9em;color:var(--ink);
+ background:linear-gradient(105deg,#dca6ec45,#81cbea40,#f5bd8845,#dca6ec45);
+ background-size:250% 100%;animation:guide-sheen 7s ease-in-out infinite alternate;
+}
+@keyframes guide-sheen{to{background-position:100% center}}
+#curation-wtf{position:relative;isolation:isolate;overflow:visible}
+.wtf-particles{position:absolute;inset:0;pointer-events:none}
+.wtf-particles i{position:absolute;left:50%;top:50%;font-style:normal;opacity:0;pointer-events:none}
+.wtf-particles i:nth-child(1){--dx:-52px;--dy:-40px;--turn:-28deg}
+.wtf-particles i:nth-child(2){--dx:49px;--dy:-36px;--turn:22deg;--delay:.09s}
+.wtf-particles i:nth-child(3){--dx:55px;--dy:28px;--turn:32deg;--delay:.15s}
+.wtf-particles i:nth-child(4){--dx:-46px;--dy:34px;--turn:-19deg;--delay:.07s}
+.wtf-particles i:nth-child(5){--dx:18px;--dy:-51px;--turn:15deg;--delay:.17s}
+.wtf-particles i:nth-child(6){--dx:16px;--dy:48px;--turn:29deg;--delay:.23s}
+#curation-wtf:is(:hover,:focus-visible,[aria-expanded="true"]) .wtf-particles i{
+ animation:wtf-embers .78s cubic-bezier(.12,.62,.35,1) var(--delay,0s) both
+}
+@keyframes wtf-embers{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+ 17%{opacity:1}
+ 65%{opacity:.92}
+ 100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.8)}
+}
+#reprimand-dialog p{line-height:1.55}
+.reprimand-support{display:block;margin-top:1.45rem;font-size:.85rem;line-height:1.45;color:var(--ink)}
+.reprimand-support a{color:inherit;text-decoration:underline;text-underline-offset:.18em}
+@media(prefers-reduced-motion:reduce){
+ #artist-join-guide,#curation-wtf .wtf-particles i{animation:none!important}
+}
