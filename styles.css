@@ -3015,3 +3015,7 @@ body[data-theme="alien"]{--artist-display:"TwentyX Bioliquid"}
  #curation-intake[open],#curation-intake[open] .curation-intake-panels section{animation:none}
  #curation-intake :is(button,input),.artist-tab-label{transition:none}
 }
+
+#curation-wtf-panel { margin-top: 12px; }
+#curation-wtf-panel h3 { margin: 0 0 8px; }
+#curation-wtf-panel p { margin: 0 0 12px; line-height: 1.5; }

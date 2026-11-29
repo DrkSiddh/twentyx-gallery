@@ -368,6 +368,23 @@ function shuffled(items){
 }
 
 async function renderArrivalImage(){
+ const spotlight=artists.find(artist=>artistID(artist)===ARRIVAL_SPOTLIGHT_POST);
+ if(spotlight){
+  if(arrivalSignature===ARRIVAL_SPOTLIGHT_POST)return;
+  arrivalSignature=ARRIVAL_SPOTLIGHT_POST;
+  arrivalArtist=spotlight;
+  arrivalWorkIndex=previewWork(spotlight).index;
+  const image=byId('arrival-image-img');
+  image.referrerPolicy='no-referrer';
+  image.removeAttribute('width');
+  image.removeAttribute('height');
+  image.src=spotlight.media[arrivalWorkIndex];
+  image.alt='Artwork curated by '+spotlight.name;
+  byId('arrival-name').textContent=spotlight.name;
+  byId('arrival-image').hidden=document.body.dataset.view==='artist';
+  if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,spotlight);
+  return;
+ }
  const featured=featureArtists();
  const signature=featured.map(artistID).join(',');
  if(!featured.length||arrivalSignature===signature)return;
@@ -1017,6 +1034,11 @@ function bindCurationIntake(){
  const tab=byId('curation-eye-tab');
  const dialog=byId('curation-intake');
  const input=byId('curation-post-url');
+ const wtf=byId('curation-wtf'), panel=byId('curation-wtf-panel');
+ wtf.addEventListener('click',()=>{
+  panel.hidden=!panel.hidden;
+  wtf.setAttribute('aria-expanded',String(!panel.hidden));
+ });
  let drag;
  let suppressClick=false;
 
@@ -1081,6 +1103,8 @@ function bindUI(){
  document.querySelectorAll('[data-open-removal]').forEach(button=>button.addEventListener('click',()=>{
   const guide=byId('guide-drawer');
   if(guide.open)guide.close();
+  const intake=byId('curation-intake');
+  if(intake.open)intake.close();
   removalHandle.value=currentArtist ? '@'+artistHandle(currentArtist) : '';
   if(!removal.open)removal.showModal();
  }));

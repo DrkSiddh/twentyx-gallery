@@ -22,7 +22,8 @@ const load=file=>fs.readFileSync(file,'utf8');
 const html=load('src/index.template.html');
 const css=load('styles.css')+'\n@font-face{font-family:"Computerist";src:url("data:font/ttf;base64,'+
  computerist.toString('base64')+'") format("truetype");font-display:swap}\n';
-const javascript='const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
+const arrivalSpotlightPost='2124689739081023575';
+const javascript='const ARRIVAL_SPOTLIGHT_POST='+JSON.stringify(arrivalSpotlightPost)+';\n'+'const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
 const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];
