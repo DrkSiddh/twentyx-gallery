@@ -18,7 +18,7 @@ const CURATION_TABS=[
  {id:'postphotography',name:'Post Photography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
  {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
  {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
- {id:'abstract',name:'Abstract',description:'Digital abstractions made in Procreate.',handles:ROOM_HANDLES['abstract']},
+ {id:'abstract',name:'Abstract',description:'Human creativity, painted in Procreate.',handles:ROOM_HANDLES['abstract']},
  {id:'fine-art',name:'Fine Art',description:'Works by War Lord Wolff and HP Lovebux.',handles:ROOM_HANDLES['fine-art']},
  {id:'anime',name:'Anime',description:'Anime- and manga-influenced visual worlds, including expressive character designs and fantasy details.',handles:ROOM_HANDLES['anime']},
  {id:'other',name:'Other Visions',description:'Artistic approaches that deserve room without a forced style label.',handles:ROOM_HANDLES['other']},
@@ -72,7 +72,7 @@ function renderCurationTabs(){
  });
  const selected=CURATION_TABS.find(tab=>tab.id===activeCuration);
  byId('curation-description').textContent=selected.description;
- byId('category-title').textContent=selected.name;
+ byId('category-title').textContent=selected.id==='abstract'?'Abstract Digital Paintings':selected.name;
  scheduleCategoryFit();
 }
 
@@ -438,9 +438,10 @@ async function renderArrivalImage(){
  }
 }
 
-function artworkCarousel(label,works,{columns=2,onSelect}={}){
+function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
  const section=create('section','artwork-carousel');
  section.dataset.columns=String(columns);
+ if(museumLabel)section.classList.add('museum-carousel');
  section.setAttribute('aria-label',label+' carousel');
  const track=create('div','artwork-carousel-track');
  track.tabIndex=0;
@@ -451,7 +452,13 @@ function artworkCarousel(label,works,{columns=2,onSelect}={}){
   image.src=artist.media[index];
   image.alt='Work '+(index+1)+' by '+artist.name;
   image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-  slide.append(image,create('span','artwork-carousel-credit',artist.name));
+  if(museumLabel){
+   const frame=create('span','museum-frame');
+   const credit=create('span','museum-label');
+   credit.append(create('strong','museum-label-name',museumLabel),create('span','museum-label-details',
+    artist.name+' · Procreate · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
+   frame.append(image,credit);slide.append(frame);
+  }else slide.append(image,create('span','artwork-carousel-credit',artist.name));
   track.append(slide);
  }
  section.append(track);
@@ -460,6 +467,8 @@ function artworkCarousel(label,works,{columns=2,onSelect}={}){
   const move=direction=>track.scrollBy({left:direction*track.clientWidth/columns,behavior:prefersReduced?'instant':'smooth'});
   const previous=button('Previous','ghost',()=>move(-1));
   const next=button('Next','ghost',()=>move(1));
+  previous.setAttribute('aria-label','Previous artwork in '+label);
+  next.setAttribute('aria-label','Next artwork in '+label);
   const update=()=>{
    previous.disabled=track.scrollLeft<=1;
    next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
@@ -472,15 +481,28 @@ function artworkCarousel(label,works,{columns=2,onSelect}={}){
  return section;
 }
 
+function abstractCarousels(collections){
+ const pair=create('div','abstract-carousels');
+ pair.style.setProperty('--abstract-columns',collections.length>1?'2':'1');
+ for(const artist of collections){
+  const label=artistID(artist)==='2125304690447700450'?'MOTOPopz':artist.name;
+  const start=previewWork(artist).index;
+  const works=artist.media.map((_,offset)=>({artist,index:(start+offset)%artist.media.length}));
+  pair.append(artworkCarousel(label,works,{columns:1,museumLabel:label,onSelect:goArtist}));
+ }
+ return pair;
+}
+
 function abstractFeature(abstracts){
  const section=create('section','featured-abstract');
- section.append(button('Abstract','featured-abstract-title',()=>{
+ const heading=create('h2','abstract-feature-heading');
+ heading.append(button('Abstract Digital Paintings','featured-abstract-title',()=>{
   activeCuration='abstract';
   byId('search').value='';
   renderHome();
   byId('category-title').scrollIntoView();
  }));
- section.append(artworkCarousel('Abstract',abstracts.map(previewWork),{onSelect:goArtist}));
+ section.append(heading,create('p','abstract-feature-subtitle','Human creativity, painted in Procreate.'),abstractCarousels(abstracts));
  return section;
 }
 
@@ -645,7 +667,7 @@ function isJoinedWork(artist){return artistID(artist)===JOINED_WORK_POST}
 function joinedWork(artist){
  const figure=create('div','joined-work');
  figure.setAttribute('role','img');
- figure.setAttribute('aria-label','Artwork by '+artist.name+' assembled from 20 slices');
+ figure.setAttribute('aria-label','Artwork by '+artist.name+' shown in 20 separate slices');
  artist.media.forEach(url=>{
   const slice=create('img');slice.src=url;slice.alt='';slice.loading='lazy';slice.decoding='async';slice.referrerPolicy='no-referrer';
   figure.append(slice);
@@ -700,7 +722,7 @@ function renderHome(){
  const spotlight=byId('category-spotlight');
  spotlight.replaceChildren();
  if(!q&&activeCuration==='abstract'&&shown.length){
-  spotlight.append(artworkCarousel('Abstract',shown.map(previewWork),{onSelect:goArtist}));
+  spotlight.append(abstractCarousels(shown));
  }
  if(!q&&activeCuration==='illustration'){
   const lineup=shown.filter(artist=>['nikdraperivey','artxygenishim'].includes(artistHandle(artist).toLowerCase()));
@@ -799,7 +821,9 @@ function renderArtist(a){
  byId('artist-handle').textContent='@'+artistHandle(a)+' on X · '+(joined?'One work in 20 slices':'20 works');
  byId('wall-mode').hidden=joined;
  byId('spatial-mode').hidden=joined;
- byId('artist-wall').closest('.artist-room-display').setAttribute('aria-label',joined?'One work assembled from 20 original slices':'Twenty original artworks');
+ const cue=byId('artist-view').querySelector('.artist-interaction-cue span:last-child');
+ cue.textContent=joined?'View the original slices side by side · Zoom in to see the detail':'Hover to preview · Tap or click any piece to enlarge · Swipe or use arrow keys in cinema';
+ byId('artist-wall').closest('.artist-room-display').setAttribute('aria-label',joined?'One work shown in 20 original slices':'Twenty original artworks');
  byId('artist-date').textContent=curationDate(a);
  byId('artist-all-curations').hidden=artistCurations(a).length<2;
  byId('artist-all-curations').href=artistPath(a);

@@ -54,7 +54,7 @@ function renderCard(a,index,total){
  const title=esc(a.name),artistHandle=esc(handle(a)),date=esc(a.date||''),slug=artistHandle.toLowerCase();
  const joined=idOf(a)===joinedWorkPost;
  const originals=joined
-  ? '<a class="joined-work-link" href="/@'+slug+'/"><div class="joined-work" role="img" aria-label="One artwork by '+title+' assembled from 20 slices">'+a.media.map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">').join('')+'</div></a>'
+  ? '<a class="joined-work-link" href="/@'+slug+'/"><div class="joined-work" role="img" aria-label="One artwork by '+title+' shown in 20 separate slices">'+a.media.map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">').join('')+'</div></a>'
   : a.media.map((u,i)=>'<a class="artwork-thumb" href="'+esc(a.postUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Work '+(i+1)+' of 20 by '+title+'"><img src="'+esc(u)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Artwork '+(i+1)+' by '+title+'"></a>').join('');
  return '<article class="collection-card" data-artist-handle="'+slug+'" id="artist-'+idOf(a)+'">'
   +'<div class="card-mosaic">'+originals+'</div>'
