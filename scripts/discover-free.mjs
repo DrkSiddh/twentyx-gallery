@@ -12,7 +12,7 @@
  * Public X access can disappear: report that accurately, don't fake success.
  */
 import fs from 'node:fs';
-import {hasAdmissionEvidence, hasSubmissionTag} from './admissions.mjs';
+import {hasAdmissionEvidence, hasArtVisionTag, hasSubmissionTag} from './admissions.mjs';
 import {isWithdrawnHandle} from './withdrawals.mjs';
 import {pathToFileURL} from 'node:url';
 
@@ -72,7 +72,7 @@ export function checkStatus(status,source,communityId=COMMUNITY_ID){
    return {kind:'reject',reason:'before-exhibition-launch',id,handle};
  const observedCommunity=String(status.community_id??status.community?.id??'');
  if((observedCommunity&&observedCommunity!==String(communityId))||
-    (!observedCommunity&&source!=='confirmed-community-feed')){
+    (!observedCommunity&&source!=='confirmed-community-feed'&&!hasArtVisionTag(text))){
   return {kind:'review',reason:'community-unverified',id,handle};
  }
  return {kind:'admit',reason:'verified-hashtag-and-20-original-photos',id,handle,

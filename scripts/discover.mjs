@@ -10,7 +10,7 @@
  * are ever committed.
  */
 import fs from 'node:fs';
-import {hasSubmissionTag} from './admissions.mjs';
+import {hasArtVisionTag, hasSubmissionTag} from './admissions.mjs';
 import {pathToFileURL} from 'node:url';
 
 const COMMUNITY_ID='1835009931231322257';
@@ -42,7 +42,8 @@ export function evaluatePost(post,includes,communityId=COMMUNITY_ID){
  if(!author||!safeHandle(handle)||typeof author.name!=='string'||!author.name.trim())return status(id,'review','missing-author',meta);
  const keys=post?.attachments?.media_keys;
  if(!Array.isArray(keys)||keys.length!==20||new Set(keys).size!==20)return status(id,'reject','not-exactly-twenty-attachments',{...meta,count:Array.isArray(keys)?keys.length:0});
- if(String(post?.community_id||'')!==String(communityId)){
+ const observedCommunity=String(post?.community_id||'');
+ if(observedCommunity!==String(communityId)&&(observedCommunity||!hasArtVisionTag(post?.text))){
   return status(id,'review','community-unverified',{...meta,expectedCommunity:String(communityId)});
  }
  if(!Array.isArray(includes?.media)||keys.some(k=>!media.has(String(k))))return status(id,'review','missing-expanded-media',meta);

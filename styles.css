@@ -3065,3 +3065,7 @@ body[data-view="artist"] .artist-room-display .joined-wall{column-count:1}
  width:min(92vw,calc(76dvh * 1085 / 1450));height:auto;margin:auto;position:relative;z-index:2;
 }
 #cinema.active .cinema-joined-work img{object-fit:fill!important}
+.arrival-credit{display:grid;gap:4px;min-width:0}
+.arrival-credit-label{font-size:.75em;font-weight:500;opacity:.78}
+.curation-wtf-features{padding-inline-start:1.3em;line-height:1.45}
+.curation-wtf-features li+li{margin-top:.35em}

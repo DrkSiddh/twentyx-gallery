@@ -130,7 +130,7 @@ function openXAction(mode,artist){
  byId('x-action-title').textContent=follow?'Follow @'+artistHandle(artist)+' on X':'Enter the ArtVision community.';
  byId('x-action-copy').textContent=follow
   ?'Follow @'+artistHandle(artist)+' on X, then come right back to this exhibition. Following is authorized on X.'
-  :'Join the ArtVision community on X. As a member, publish one post inside the community with exactly 20 images and #TwentyX.';
+  :'Share one original X post with exactly 20 images and #TwentyX in the ArtVision community. If you can’t post to both ArtVision and your followers, include #TwentyX and #ArtVision in your public X post.';
  byId('x-action-continue').textContent=follow?'Follow on X ↗':'Join ArtVision on X ↗';
  byId('x-action-guide').hidden=follow;
  if(!byId('x-action-modal').open)byId('x-action-modal').showModal();
@@ -1127,7 +1127,7 @@ function bindCurationIntake(){
    input.reportValidity();
    return;
   }
-  byId('curation-intake-body').value='### Original ArtVision post\n\nhttps://x.com/'+match[1]+'/status/'+match[2];
+  byId('curation-intake-body').value='### Original X post\n\nhttps://x.com/'+match[1]+'/status/'+match[2];
 
  });
 }

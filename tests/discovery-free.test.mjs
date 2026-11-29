@@ -37,6 +37,16 @@ test('search and direct submissions require community evidence',()=>{
  s.community={id:'999'};
  assert.equal(checkStatus(s,'confirmed-community-feed').kind,'review');
 });
+test('both exact hashtags qualify a public timeline curation',()=>{
+ const s=fixture();delete s.community;
+ s.text='My exhibition #twentyx #ARTVISION';
+ assert.equal(checkStatus(s,'free-search').kind,'admit');
+ assert.equal(checkStatus(s,'artist-submission').kind,'admit');
+ s.text='My exhibition #TwentyX #ArtVisionary';
+ assert.equal(checkStatus(s,'free-search').reason,'community-unverified');
+ s.text='My exhibition #ArtVision';
+ assert.equal(checkStatus(s,'free-search').reason,'missing-hashtag');
+});
 test('post found within actual community page is valid source evidence',()=>{
  const s=fixture();delete s.community;
  assert.equal(checkStatus(s,'confirmed-community-feed').kind,'admit');
