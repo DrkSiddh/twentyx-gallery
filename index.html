@@ -3479,7 +3479,20 @@ const CURATION_TABS=[
 ];
 // Select square originals for the wide Abstract feature without altering exhibition order.
 const ABSTRACT_PREVIEWS=new Map([['2124689739081023575',2],['2125304690447700450',14]]);
-const previewWork=artist=>({artist,index:ABSTRACT_PREVIEWS.get(artistID(artist))??0});
+const featureVisit=(()=>{
+ const key='twentyx:feature-visit';
+ const initial=Math.floor(Math.random()*120);
+ try{
+  const saved=localStorage.getItem(key);
+  const prior=Number(saved);
+  const visit=saved!==null&&Number.isSafeInteger(prior)&&prior>=0?prior+1:initial;
+  localStorage.setItem(key,String(visit));
+  return visit;
+ }catch{return initial}
+})();
+const previewIndex=(artist,offset=0)=>(
+ (ABSTRACT_PREVIEWS.get(artistID(artist))??Number(artistID(artist).slice(-2)))+featureVisit+offset
+)%artist.media.length;
 const CURATED_HANDLES=new Set(CURATION_TABS.filter(t=>!['other','all'].includes(t.id)).flatMap(t=>t.handles));
 let activeCuration='postphotography';
 function inCuration(a,id){
@@ -3826,13 +3839,13 @@ async function renderArrivalImage(){
   if(arrivalSignature===ARRIVAL_SPOTLIGHT_POST)return;
   arrivalSignature=ARRIVAL_SPOTLIGHT_POST;
   arrivalArtist=spotlight;
-  arrivalWorkIndex=previewWork(spotlight).index;
+  arrivalWorkIndex=previewIndex(spotlight);
   const image=byId('arrival-image-img');
   image.referrerPolicy='no-referrer';
   image.removeAttribute('width');
   image.removeAttribute('height');
   image.src=spotlight.media[arrivalWorkIndex];
-  image.alt='Artwork curated by '+spotlight.name;
+  image.alt='Work '+(arrivalWorkIndex+1)+' of '+spotlight.media.length+' curated by '+spotlight.name;
   byId('arrival-name').textContent=spotlight.name;
   byId('arrival-image').hidden=document.body.dataset.view==='artist';
   if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,spotlight);
@@ -3939,7 +3952,7 @@ function abstractCarousels(collections){
  pair.style.setProperty('--abstract-columns',collections.length>1?'2':'1');
  for(const artist of collections){
   const label=artistID(artist)==='2125304690447700450'?'MOTOPopz':artist.name;
-  const start=previewWork(artist).index;
+  const start=previewIndex(artist);
   const works=artist.media.map((_,offset)=>({artist,index:(start+offset)%artist.media.length}));
   pair.append(artworkCarousel(label,works,{columns:1,museumLabel:label,onSelect:goArtist}));
  }
@@ -3962,7 +3975,9 @@ function abstractFeature(abstracts){
 function renderFeaturedArtists(){
  const gallery=byId('featured-six-gallery');if(!gallery)return;
  const abstracts=curationArtists('abstract');
- const highlighted=featureArtists().filter(artist=>!inCuration(artist,'abstract'));
+ const featured=featureArtists().filter(artist=>!inCuration(artist,'abstract'));
+ const offset=featured.length?featureVisit%featured.length:0;
+ const highlighted=[...featured.slice(offset),...featured.slice(0,offset)];
  const signature=highlighted.map(artistID).join(',')+'|'+abstracts.map(artistID).join(',');
  if(signature===featuredArtistsSignature)return;
  featuredArtistsSignature=signature;
@@ -3973,7 +3988,7 @@ function renderFeaturedArtists(){
   const handle=artistHandle(a).toLowerCase();
   tile.setAttribute('aria-label','Enter '+a.name+'—twenty original artworks by @'+handle);
   const artwork=create('span','featured-six-art');
-  const src=a.media[previewWork(a).index];
+  const src=a.media[previewIndex(a)];
   setArtBackdrop(artwork,src);
   const img=create('img');
   img.src=src;img.alt='Original artwork from @'+handle+' exhibition, presented without cropping';
@@ -4025,7 +4040,7 @@ function featureWork(next=false){
  const artistChanged=!featuredArtist||artistID(featuredArtist)!==artistID(selected)||lastFeatureHour!==state.hour;
  if(!next&&!artistChanged)return;
  featuredArtist=selected;lastFeatureHour=state.hour;
- if(artistChanged)featuredIndex=(state.hour*7+Number(artistID(selected).slice(-2)))%20;
+ if(artistChanged)featuredIndex=previewIndex(selected,state.hour*7);
  else if(next)featuredIndex=(featuredIndex+1+Math.floor(Math.random()*19))%20;
  const img=byId('feature-image');
  if(!img)return;
