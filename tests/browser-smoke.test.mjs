@@ -176,7 +176,7 @@ test('newest-to-oldest arrivals and priority-first full feature rotation',async(
   assert.deepEqual(Array.from(restart.slice(0,priority.length),a=>String(a.handle).toLowerCase()),priority,'curatorial priorities lead each full featured cycle');
   assert.equal(t.doc.querySelectorAll('#feature-ticker-track .ticker-entry').length,2*Math.max(8,featuredLength));
   assert.match(t.doc.querySelector('#feature-next-change').textContent,/NEXT FEATURE IN/);
-  t.doc.querySelector('#search').value='YenaArt';
+  t.doc.querySelector('#search').value='jellitix';
   t.doc.querySelector('#search').dispatchEvent(new t.win.Event('input',{bubbles:true}));
   assert.equal(t.doc.querySelectorAll('.collection-card').length,1,'explicit search excludes priorities');
  }finally{t.close()}
@@ -588,7 +588,7 @@ test('Post Photography opens by default; anime and all other viewing rooms are o
   assert.ok(handles().includes('andyybzyy'),'overlap should not duplicate original media');
   assert.ok(handles().includes('nikdraperivey'));
   t.doc.querySelector('[data-curation="anime"]').click();
-  assert.equal(handles().length,12);
+  assert.equal(handles().length,11);
   assert.ok(handles().includes('ayyzirly'));
   assert.ok(handles().includes('aarandommm'));
   assert.ok(handles().includes('ftpickaxe'));
@@ -605,8 +605,8 @@ test('Post Photography opens by default; anime and all other viewing rooms are o
   assert.deepEqual(handles(),newestFirst(publishedArtists).map(a=>a.handle.toLowerCase()));
   assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,publishedArtists.length*20);
   t.doc.querySelector('[data-curation="postphotography"]').click();
-  const search=t.doc.querySelector('#search');search.value='YenaArt';search.dispatchEvent(new t.win.Event('input',{bubbles:true}));
-  assert.deepEqual(handles(),['yenaarteng'],'artist search traverses every visual genre');
+  const search=t.doc.querySelector('#search');search.value='jellitix';search.dispatchEvent(new t.win.Event('input',{bubbles:true}));
+  assert.deepEqual(handles(),['jellitix'],'artist search traverses every visual genre');
  }finally{t.close()}
 });
 
@@ -673,15 +673,15 @@ test('remaining Other Visions exhibitions belong to Anime without changing origi
    assert.ok(t.win.curationArtists('anime').some(a=>a.postId===artist.postId),handle+' now appears in Anime');
    assert.ok(!t.win.curationArtists('other').some(a=>a.postId===artist.postId),handle+' leaves Other Visions');
   }
-  assert.equal(t.win.curationArtists('anime').length,12);
+  assert.equal(t.win.curationArtists('anime').length,11);
   const uncategorized=uncategorizedArtists(t.win);
   assert.equal(t.win.curationArtists('other').length,uncategorized.length);
   const futureUnclassified={name:'Future Curation',handle:'futureart',postId:'2125000000000000000',postUrl:'https://x.com/futureart/status/2125000000000000000',date:'2026-12-01',media:Array.from({length:20},(_,i)=>'https://pbs.twimg.com/media/test'+i+'.jpg')};
   assert.ok(t.win.curationArtists('other',[...all,futureUnclassified]).some(a=>a.postId===futureUnclassified.postId),'a future unclassified artist can still use Other Visions');
   assert.equal(t.doc.querySelector('[data-curation="other"]').hidden,uncategorized.length===0);
   t.doc.querySelector('[data-curation="anime"]').click();
-  assert.equal(t.doc.querySelectorAll('.collection-card').length,12);
-  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,240);
+  assert.equal(t.doc.querySelectorAll('.collection-card').length,11);
+  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,220);
   t.doc.querySelector('[data-curation="all"]').click();
   assert.equal(t.doc.querySelectorAll('.collection-card').length,publishedArtists.length);
  }finally{t.close()}

@@ -4,7 +4,7 @@ export const ROOM_HANDLES = {
  'illustration': ['artxygenishim','nikdraperivey','ink_relic','andyybzyy','periblitzv2','hplovebux','turonworld'],
  'abstract': ['dorthejoc','maxximillian'],
  'fine-art': ['wolfthewarlord','hplovebux'],
- 'anime': ['mheenam_lily7','nikkiyaki_','jellitix','yenaarteng','spalienart','elyris_art','mintshiiii','ayyzirly','aarandommm','ftpickaxe','for1un3'],
+ 'anime': ['mheenam_lily7','nikkiyaki_','jellitix','spalienart','elyris_art','mintshiiii','ayyzirly','aarandommm','ftpickaxe','for1un3'],
  'other': [],
  'all': [],
 };
