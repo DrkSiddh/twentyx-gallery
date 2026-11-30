@@ -875,7 +875,8 @@ function renderHome(){
    renderArtworkBackdrop(entry,a);
    entry.append(joinedWork(a));grid.append(entry);
   }else a.media.forEach((_,i)=>grid.append(makeTile(a,i)));
-  card.append(grid);
+  const leadWithName=solo||(activeCuration==='illustration'&&artistHandle(a).toLowerCase()==='turonworld');
+  if(!leadWithName)card.append(grid);
   // The gallery image begins at the very top; the main action stays in
   // its upper-right corner rather than following the entire image wall.
   /* Featured artist works carry the Explore the 20 artwork overlay. */
@@ -889,6 +890,7 @@ function renderHome(){
   titleWrap.append(labels);
   head.append(titleWrap);
   card.append(head);
+  if(leadWithName)card.append(grid);
   const actions=create('div','card-footer');
   const date=create('span','card-date',curationDate(a));
   actions.append(date);
