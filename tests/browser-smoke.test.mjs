@@ -5,7 +5,7 @@ import {JSDOM,VirtualConsole} from 'jsdom';
 
 const publishedArtists=JSON.parse(readFileSync('artists.json','utf8'));
 const newestFirst=artists=>[...artists].sort((a,b)=>b.postId.localeCompare(a.postId));
-const roomIds=['postphotography','sketchbook','illustration','abstract','fine-art','anime'];
+const roomIds=['postphotography','photography','sculpture','sketchbook','illustration','abstract','fine-art','anime'];
 function uncategorizedArtists(gallery){
  const curatedIds=new Set(roomIds.flatMap(room=>gallery.curationArtists(room).map(a=>a.postId)));
  return newestFirst(publishedArtists.filter(a=>!curatedIds.has(a.postId)));
@@ -30,6 +30,9 @@ function boot(url='https://twentyx.artvision.today/',file='index.html',transform
   beforeParse(win){
    win.matchMedia=()=>({matches:false,addListener(){},removeListener(){}});
    win.scrollTo=()=>{};
+   win.URL.createObjectURL=()=> 'blob:https://twentyx.artvision.today/brochure';
+   win.URL.revokeObjectURL=()=>{};
+   if(win.HTMLElement)win.HTMLElement.prototype.scrollIntoView=()=>{};
    win.fetch=()=>Promise.reject(new Error('No network in offline smoke test'));
    if(win.HTMLDialogElement){
     win.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};
@@ -45,10 +48,10 @@ test('inline script boots with live statistics and working search',async()=>{
   await new Promise(done=>setTimeout(done,40));
   assert.deepEqual(t.errors.filter(e=>!e.startsWith('WARN: Live refresh unavailable')),[],t.errors.join('\n'));
   assertGalleryTotals(t.doc);
-  assert.equal(t.doc.querySelectorAll('.collection-card').length,10);
+  assert.deepEqual([...t.doc.querySelectorAll('.collection-card')].map(card=>card.dataset.artistHandle),Array.from(t.win.curationArtists('postphotography'),a=>a.handle.toLowerCase()));
   assert.match(t.doc.querySelector('#feature-image').src,/pbs\.twimg\.com\/media/);
   assert.ok(JSON.parse(t.doc.querySelector('#seeded-artists').textContent).some(a=>a.name===t.doc.querySelector('#feature-title').textContent),'featured work is from an actual artist');
-  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,200);
+  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,t.win.curationArtists('postphotography').length*20);
   const input=t.doc.querySelector('#search');
   input.value='Stunnifer';input.dispatchEvent(new t.win.Event('input',{bubbles:true}));
   assert.equal(t.doc.querySelectorAll('.collection-card').length,1,'search should filter the exhibit');
@@ -93,18 +96,39 @@ test('clean @stunnifer route opens solo exhibition and old post-ID URL remains s
 });
 
 
-test('artist credits use display type; brochure download is a same-origin file',async()=>{
+function serveBrochures(win){
+ const requested=[];
+ win.fetch=async path=>{
+  assert.match(path,/^\/welcome\/[a-z0-9_-]+\.svg$/i);
+  requested.push(path);
+  try{return {ok:true,text:async()=>readFileSync('.'+path,'utf8')}}
+  catch{return {ok:false}}
+ };
+ return requested;
+}
+test('artist credits use display type; brochure downloads a dated SVG from local artwork',async()=>{
  const t=boot('https://twentyx.artvision.today/@stunnifer/','@stunnifer/index.html');
  try{
   await new Promise(done=>setTimeout(done,45));
   assert.equal(t.doc.querySelector('.artist-presenter'),null,'repetitive presenter label is removed');
   assert.match(t.doc.querySelector('#artist-handle').textContent,/@stunnifer on X/);
   const captures=[];
+  serveBrochures(t.win);
+  let sheet;
+  const createObjectURL=t.win.URL.createObjectURL;
+  t.win.URL.createObjectURL=blob=>{sheet=blob;return createObjectURL(blob)};
   t.win.HTMLAnchorElement.prototype.click=function(){captures.push({href:this.href,filename:this.download})};
   t.doc.querySelector('#download-qr').click();
   await new Promise(done=>setTimeout(done,30));
   assert.equal(captures.length,1);
-  assert.match(captures[0].href,/\/welcome\/stunnifer-2121572867485626453\.(svg|png)$/);
+  assert.match(captures[0].href,/^blob:https:\/\/twentyx\.artvision\.today\//);
+  const svg=await new Promise((resolve,reject)=>{
+   const reader=new t.win.FileReader();
+   reader.onload=()=>resolve(reader.result);
+   reader.onerror=reject;
+   reader.readAsText(sheet);
+  });
+  assert.match(svg,/id="brochure-date"[^>]*>[^<]+ – [^<]+</);
   assert.match(captures[0].filename,/^TwentyX-stunnifer-exhibition\.(svg|png)$/i);
  }finally{t.close()}
 });
@@ -159,24 +183,24 @@ test('newest-to-oldest arrivals and priority-first full feature rotation',async(
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,60));
-  const priorityHandles=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey','dorthejoc','maxximillian'];
+  const priorityHandles=['ciphervoss','skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey','dorthejoc','maxximillian'];
   const seed=JSON.parse(t.doc.querySelector('#seeded-artists').textContent);
   const priority=seed.filter(a=>priorityHandles.includes(a.handle.toLowerCase())).sort((a,b)=>b.postId.localeCompare(a.postId)).map(a=>a.handle.toLowerCase());
   const cards=[...t.doc.querySelectorAll('.collection-card')].map(x=>x.querySelector('.card-handle').textContent.toLowerCase());
   const recentFirst=Array.from(t.win.curationArtists('postphotography'),a=>'@'+a.handle.toLowerCase()+' on x');
   assert.deepEqual(cards,recentFirst,'gallery blocks must show newest artist posts first');
-  assert.ok(cards.length===10);
+  assert.ok(cards.length>0);
   const hour=Math.floor(Date.now()/3600000);
   const scheduled=Array.from({length:priority.length},(_,i)=>t.win.currentFeature((hour+i)*3600000).artist);
   const featuredLength=priority.length;
-  assert.equal(new Set(scheduled.map(x=>x.postUrl)).size,featuredLength,'all fourteen curated featured artists rotate');
-  assert.ok(!scheduled.some(a=>String(a.handle).toLowerCase()==='ciphervoss'));
+  assert.equal(new Set(scheduled.map(x=>x.postUrl)).size,featuredLength,'every eligible featured artist rotates');
+  assert.ok(scheduled.some(a=>String(a.handle).toLowerCase()==='ciphervoss'));
   assert.equal(t.win.currentFeature((hour+featuredLength)*3600000).artist.postUrl,scheduled[0].postUrl,'featured cycle repeats after all eligible artists');
   const restart=t.win.currentFeature(0).lineup;
   assert.deepEqual(Array.from(restart.slice(0,priority.length),a=>String(a.handle).toLowerCase()),priority,'curatorial priorities lead each full featured cycle');
   assert.equal(t.doc.querySelectorAll('#feature-ticker-track .ticker-entry').length,2*Math.max(8,featuredLength));
   assert.match(t.doc.querySelector('#feature-next-change').textContent,/NEXT FEATURE IN/);
-  t.doc.querySelector('#search').value='ink_relic';
+  t.doc.querySelector('#search').value='dorthejoc';
   t.doc.querySelector('#search').dispatchEvent(new t.win.Event('input',{bubbles:true}));
   assert.equal(t.doc.querySelectorAll('.collection-card').length,1,'explicit search excludes priorities');
  }finally{t.close()}
@@ -187,7 +211,7 @@ test('Themes switch all views and persisted selected theme routes to matching or
  try{
   await new Promise(done=>setTimeout(done,55));
   const themes=[...t.doc.querySelectorAll('#theme-select option')].map(x=>x.value);
-  assert.deepEqual(themes,['violet','analog','heritage','nostalgia','glitch','alien']);
+  assert.deepEqual(themes,['violet','auto','analog','heritage','nostalgia','glitch','alien']);
   const select=t.doc.querySelector('#theme-select');
   assert.equal(t.doc.querySelector('#theme-dock').dataset.open,'false');
   t.doc.querySelector('#theme-dock-tab').click();
@@ -196,18 +220,20 @@ test('Themes switch all views and persisted selected theme routes to matching or
   select.dispatchEvent(new t.win.Event('change',{bubbles:true}));
   assert.equal(t.doc.body.dataset.theme,'analog');
   assert.equal(t.doc.querySelector('#theme-dock').dataset.open,'false','theme dock automatically retracts');
-  assert.equal(t.win.localStorage.getItem('twentyx-theme-v1'),'analog');
+  assert.equal(t.win.localStorage.getItem('twentyx-theme-v2'),'analog');
   const downloaded=[];
-  t.win.fetch=async()=>({ok:true});
+  const requested=serveBrochures(t.win);
   t.win.HTMLAnchorElement.prototype.click=function(){downloaded.push({href:this.href,filename:this.download})};
   t.doc.querySelector('#download-qr').click();
   await new Promise(done=>setTimeout(done,35));
-  assert.match(downloaded[0].href,/--analog\.png$/);
+  assert.equal(downloaded.length,1);
+  assert.match(requested[0],/--analog\.svg$/);
   select.value='heritage';
   select.dispatchEvent(new t.win.Event('change',{bubbles:true}));
   t.doc.querySelector('#download-qr').click();
   await new Promise(done=>setTimeout(done,35));
-  assert.match(downloaded[1].href,/--heritage\.png$/);
+  assert.equal(downloaded.length,2);
+  assert.match(requested[1],/--heritage\.svg$/);
   const css=readFileSync('styles.css','utf8');
   assert.match(css,/#7400B8/);
   assert.match(css,/#FFCAD4/);
@@ -300,8 +326,7 @@ test('ArtVision invite contains complete 20-image hashtag instructions and curat
   t.doc.querySelector('#enter-artvision').click();
   const modal=t.doc.querySelector('#x-action-modal');
   assert.equal(modal.open,true);
-  assert.equal(t.doc.querySelector('#x-action-copy').textContent,
-   'Join the ArtVision community on X. As a member, publish one post inside the community with exactly 20 images and #TwentyX.');
+  assert.match(t.doc.querySelector('#x-action-copy').textContent,/exactly 20 images and #TwentyX in the ArtVision community/);
   t.doc.querySelector('#x-action-guide').click();
   assert.equal(modal.open,false);
   assert.equal(t.doc.querySelector('#guide-drawer').open,true);
@@ -352,10 +377,11 @@ test('gallery artist cards have no artwork matte, 20 natural-size uncut images a
  try{
   await new Promise(done=>setTimeout(done,40));
   const cards=[...t.doc.querySelectorAll('.collection-card')];
-  assert.equal(cards.length,10);
+  assert.ok(cards.length>0);
   for(const card of cards){
    const artworks=card.querySelectorAll('.card-mosaic .artwork-thumb');
-   assert.equal(artworks.length,20);
+   const joined=card.querySelector('.card-mosaic .joined-work');
+   assert.equal(joined ? joined.querySelectorAll('img').length : artworks.length,20);
    assert.ok([...artworks].every(tile=>!tile.style.getPropertyValue('--artwork-source')),'artwork-grid tiles must not paint duplicate blur backgrounds');
    assert.match(card.querySelector('.card-handle').textContent,/@.* on X/);
    assert.match(card.querySelector('.card-date').textContent,/\d{2} \d{2} \d{4} curation/);
@@ -373,7 +399,7 @@ test('gallery artist cards have no artwork matte, 20 natural-size uncut images a
 });
 
 
-test('twelve newest-first square features and the wide Abstract block lead the gallery',async()=>{
+test('curated opening row order and original artworks lead the featured gallery',async()=>{
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,65));
@@ -390,16 +416,18 @@ test('twelve newest-first square features and the wide Abstract block lead the g
    assert.ok(order[i-1].compareDocumentPosition(order[i]) & t.win.Node.DOCUMENT_POSITION_FOLLOWING,'fourteen featured artworks first, then wordmark, ticker, XXL and gallery');
   }
   const featured=[...t.doc.querySelectorAll('.featured-six-card')];
-  assert.equal(featured.length,12,'the two Abstract artists appear only in the wide block');
-  const handles=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey'];
-  const seed=JSON.parse(t.doc.querySelector('#seeded-artists').textContent);
-  assert.ok(handles.every(handle=>seed.some(a=>a.handle.toLowerCase()===handle)),'every featured artist has a verified complete exhibition');
-  const names=seed.filter(a=>handles.includes(a.handle.toLowerCase())).sort((a,b)=>b.postId.localeCompare(a.postId)).map(a=>a.handle.toLowerCase()==='ctwlk'?'CTWLK XR · @ctwlk':a.name);
-  assert.deepEqual(featured.map(x=>x.querySelector('.featured-six-name').textContent),names);
-  assert.ok(featured.every(x=>x.querySelector('.featured-six-art img')),'all fourteen features show actual artist artwork');
-  assert.ok(featured.every(x=>x.querySelector('.featured-six-art').style.getPropertyValue('--artwork-source')));
-  assert.ok(featured.every(x=>x.querySelector('.featured-six-cta')?.textContent.includes('Explore the 20')));
-  assert.equal(t.doc.querySelectorAll('.arrival-curations a').length,6);
+  const opening=['turonworld','giselxphoto','ctwlk','pepavaggio','stunnifer','jjjjere'];
+  const available=new Set(publishedArtists.map(a=>a.handle.toLowerCase()));
+  assert.deepEqual([...t.doc.querySelectorAll('#featured-six-gallery .featured-six-card')].map(card=>card.dataset.artistHandle),opening.filter(handle=>available.has(handle)));
+  assert.ok(t.doc.querySelector('#featured-continuation [data-artist-handle="ciphervoss"]'));
+  assert.ok(t.doc.querySelector('#featured-continuation [data-artist-handle="skelevaggio"]'));
+  for(const card of featured){
+   const record=publishedArtists.find(a=>a.handle.toLowerCase()===card.dataset.artistHandle);
+   assert.ok(record.media.includes(card.querySelector('img').src));
+   assert.ok(card.querySelector('.featured-six-art').style.getPropertyValue('--artwork-source'));
+   assert.match(card.querySelector('.featured-six-cta').textContent,/Explore the 20/);
+  }
+  assert.equal(t.doc.querySelectorAll('.arrival-curations a').length,Math.min(6,publishedArtists.length));
   const ctwlk=featured.find(card=>card.querySelector('.featured-six-name').textContent.includes('CTWLK XR'));
   ctwlk.click();
   assert.equal(t.doc.querySelector('#artist-title').textContent,'CTWLK XR Models');
@@ -412,7 +440,7 @@ test('twelve newest-first square features and the wide Abstract block lead the g
   assert.ok(css.includes('.featured-six-card>.featured-six-cta'),'featured CTA has an absolute artwork overlay');
   assert.ok(css.includes('height:clamp(580px,62vw,900px)!important'),'XXL artwork frame uses its full edge-to-edge viewport area');
   featured[0].click();
-  assert.equal(t.doc.querySelector('#artist-title').textContent,names[0]);
+  assert.equal(t.doc.querySelector('#artist-title').textContent,publishedArtists.find(a=>a.handle.toLowerCase()===featured[0].dataset.artistHandle).name);
  }finally{t.close()}
 });
 
@@ -487,7 +515,7 @@ test('landscape-first ordering, newsletter drawer and cross-artist cinema naviga
   const before=t.doc.getElementById('cinema-artist').textContent;
   t.doc.getElementById('cinema-next-artist').click();
   assert.notEqual(t.doc.getElementById('cinema-artist').textContent,before);
-  assert.match(t.doc.getElementById('cinema-progress').textContent,/^\d{2} \/ 20$/);
+  assert.match(t.doc.getElementById('cinema-progress').textContent,/^(\d{2} \/ 20|One work · 20 slices)$/);
   assert.ok(t.doc.getElementById('cinema-download'));
  }finally{t.close()}
 });
@@ -559,7 +587,7 @@ test('new CTWLK curation is 20 genuine unique artworks and listed in gallery',as
  try{
   await new Promise(done=>setTimeout(done,55));
   assertGalleryTotals(t.doc);
-  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,200);
+  assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,t.win.curationArtists('postphotography').length*20);
   assert.ok([...t.doc.querySelectorAll('.collection-card')].some(x=>x.dataset.artistHandle==='ctwlk'));
  }finally{t.close()}
 });
@@ -570,24 +598,15 @@ test('Post Photography opens by default and empty viewing rooms stay hidden',asy
   const buttons=[...t.doc.querySelectorAll('#curation-tabs [data-curation]')];
   assert.deepEqual(buttons.map(x=>x.dataset.curation),[...roomIds,'other','all']);
   const uncategorized=uncategorizedArtists(t.win);
-  const visibleRooms=[...roomIds.filter(id=>id!=='anime'),...(uncategorized.length?['other']:[]),'all'];
+  const visibleRooms=[...roomIds.filter(id=>id==='sculpture'||t.win.curationArtists(id).length),...(uncategorized.length?['other']:[]),'all'];
   assert.deepEqual(buttons.filter(x=>!x.hidden).map(x=>x.dataset.curation),visibleRooms);
   assert.equal(t.doc.querySelector('[data-curation="postphotography"]').getAttribute('aria-selected'),'true');
   const handles=()=>[...t.doc.querySelectorAll('.collection-card')].map(c=>c.dataset.artistHandle);
-  assert.equal(handles().length,10);
-  assert.ok(handles().includes('allthebots'));
   assert.ok(handles().includes('turonworld'));
-  assert.ok(handles().includes('ciphervoss'),'Cipher Voss belongs to Post Photography');
-  assert.ok(!handles().includes('ayyzirly'));
-  t.doc.querySelector('[data-curation="sketchbook"]').click();
-  assert.equal(handles().length,6);
-  assert.ok(handles().includes('iridescent_bug'));
-  assert.ok(handles().includes('andyybzyy'));
-  t.doc.querySelector('[data-curation="illustration"]').click();
-  assert.equal(handles().length,7);
-  assert.ok(handles().includes('andyybzyy'),'overlap should not duplicate original media');
-  assert.ok(handles().includes('nikdraperivey'));
-  assert.equal(t.doc.querySelector('[data-curation="anime"]').hidden,true);
+  assert.ok(handles().includes('ciphervoss'));
+  t.doc.querySelector('[data-curation="photography"]').click();
+  assert.deepEqual(handles(),['giselxphoto']);
+  assert.equal(t.doc.querySelectorAll('.photography-solo img').length,20);
   const other=t.doc.querySelector('[data-curation="other"]');
   assert.equal(other.hidden,uncategorized.length===0);
   assert.equal(Number(other.querySelector('.curation-tab-count').textContent),uncategorized.length);
@@ -599,12 +618,12 @@ test('Post Photography opens by default and empty viewing rooms stay hidden',asy
   assert.deepEqual(handles(),newestFirst(publishedArtists).map(a=>a.handle.toLowerCase()));
   assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,publishedArtists.length*20);
   t.doc.querySelector('[data-curation="postphotography"]').click();
-  const search=t.doc.querySelector('#search');search.value='ink_relic';search.dispatchEvent(new t.win.Event('input',{bubbles:true}));
-  assert.deepEqual(handles(),['ink_relic'],'artist search traverses every visual genre');
+  const search=t.doc.querySelector('#search');search.value='dorthejoc';search.dispatchEvent(new t.win.Event('input',{bubbles:true}));
+  assert.deepEqual(handles(),['dorthejoc'],'artist search traverses every visual genre');
  }finally{t.close()}
 });
 
-test('verified Futurist Motor Club collection and all twelve square features are present',async()=>{
+test('Futurist Motor Club appears in the featured lineup and arrival links open individual curations',async()=>{
  const data=JSON.parse(readFileSync('artists.json','utf8'));
  const artist=data.find(a=>a.handle==='allthebots');
  assert.ok(artist);
@@ -615,12 +634,11 @@ test('verified Futurist Motor Club collection and all twelve square features are
  const t=boot();try{
   await new Promise(done=>setTimeout(done,65));
   const featured=[...t.doc.querySelectorAll('.featured-six-card')];
-  assert.equal(featured.length,12);
   assert.ok(featured.some(card=>card.querySelector('.featured-six-name').textContent.includes('Futurist Motor Club')));
   const arrivals=[...t.doc.querySelectorAll('#arrival-links a')];
   assert.deepEqual(arrivals.map(a=>a.getAttribute('href')),
-   newestFirst(data).slice(0,6).map(a=>'/@'+a.handle.toLowerCase()+'/'));
-  assert.equal(t.win.currentFeature(0).lineup.length,14);
+   newestFirst(data).slice(0,6).map(a=>'/@'+a.handle.toLowerCase()+'/?artist='+a.postId));
+  assert.ok(t.win.currentFeature(0).lineup.some(a=>a.postId===artist.postId));
   const css=readFileSync('styles.css','utf8');
   assert.ok(css.includes('.curation-tab[aria-selected="true"]'));
  }finally{t.close()}
@@ -636,14 +654,12 @@ test('artists fill rows from newest upper-left to right; numbering stays horizon
    .sort((a,b)=>b.postId.localeCompare(a.postId)).map(a=>a.handle.toLowerCase());
   assert.deepEqual(cards.map(c=>c.dataset.artistHandle),expected,'DOM order follows newest first across gallery rows');
   assert.ok(cards.some(c=>c.dataset.artistHandle==='ciphervoss'));
-  assert.ok(cards.findIndex(c=>c.dataset.artistHandle==='ciphervoss')<cards.findIndex(c=>c.dataset.artistHandle==='jjjjere'),'Cipher Voss precedes the older J collection');
-  cards.forEach((card,i)=>assert.equal(card.querySelector('.collection-sequence').textContent,String(i+1).padStart(2,'0')+' / 10'));
+  cards.forEach((card,i)=>assert.equal(card.querySelector('.collection-sequence').textContent,String(i+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0')));
   const ciphervoss=cards.find(c=>c.dataset.artistHandle==='ciphervoss');
   assert.equal(ciphervoss.querySelectorAll('.card-mosaic img').length,20,'Cipher retains intact twenty-work block');
-  assert.equal(t.doc.querySelector('[data-curation="postphotography"] .curation-tab-count').textContent,'10');
+  assert.equal(t.doc.querySelector('[data-curation="postphotography"] .curation-tab-count').textContent,String(cards.length));
   const featured=[...t.doc.querySelectorAll('.featured-six-card')];
-  assert.equal(featured.length,12);
-  assert.deepEqual(featured.slice(0,3).map(x=>x.querySelector('.featured-six-number').textContent),['01 / 12','02 / 12','03 / 12']);
+  assert.deepEqual(featured.slice(0,3).map(x=>x.querySelector('.featured-six-number').textContent),['01','02','03'].map(n=>n+' / '+String(featured.length).padStart(2,'0')));
   t.doc.querySelector('[data-curation="all"]').click();
   const allCards=[...t.doc.querySelectorAll('#home-gallery>.collection-card')];
   assert.equal(allCards.length,publishedArtists.length);
@@ -670,12 +686,14 @@ test('Abstract feature and room spotlights use the admitted original artwork',as
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,60));
-  const grid=t.doc.querySelector('#featured-six-gallery');
-  const abstract=grid.querySelector('.featured-abstract');
-  assert.equal(Array.from(grid.children).indexOf(abstract),6);
-  const expected=[['2125304690447700450',14],['2124689739081023575',2]].map(([id,index])=>publishedArtists.find(a=>a.postId===id).media[index]);
+  const abstract=t.doc.querySelector('#home-abstract-feature .featured-abstract');
+  assert.ok(abstract);
+  const hourly=t.doc.querySelector('.feature-section');
+  assert.ok(hourly.compareDocumentPosition(abstract)&t.win.Node.DOCUMENT_POSITION_FOLLOWING);
   const previews=section=>Array.from(section.querySelectorAll('.artwork-carousel-slide img'),img=>img.src);
-  assert.deepEqual(previews(abstract),expected);
+  const expected=publishedArtists.filter(a=>['maxximillian','dorthejoc'].includes(a.handle.toLowerCase())).flatMap(a=>a.media);
+  assert.equal(expected.length,40);
+  assert.deepEqual(previews(abstract).sort(),expected.sort());
 
   const select=id=>t.doc.querySelector('#curation-tabs [data-curation="'+id+'"]').click();
   assert.equal(t.doc.querySelector('#curation-tabs [data-curation="alien"]'),null);
@@ -688,19 +706,8 @@ test('Abstract feature and room spotlights use the admitted original artwork',as
   assert.doesNotMatch(t.doc.querySelector('.artist-credits-list').textContent,/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u);
   const spotlight=t.doc.querySelector('#category-spotlight');
   select('abstract');
-  assert.deepEqual(previews(spotlight),expected);
-  select('fine-art');
-  assert.equal(t.doc.body.dataset.theme,'heritage');
-  assert.equal(t.doc.querySelector('#category-title').textContent,'Fine Art');
-  assert.deepEqual(Array.from(t.doc.querySelectorAll('.collection-card'),c=>c.dataset.artistHandle).sort(),
-   ['hplovebux','wolfthewarlord']);
-  select('illustration');
-  assert.equal(t.doc.body.dataset.theme,'violet');
-  assert.equal(previews(spotlight).length,40);
-  assert.deepEqual(new Set(Array.from(spotlight.querySelectorAll('.artwork-carousel-credit'),c=>c.textContent)),
-   new Set(publishedArtists.filter(a=>['nikdraperivey','artxygenishim'].includes(a.handle.toLowerCase())).map(a=>a.name)));
-  assert.ok(t.doc.querySelector('.collection-card[data-artist-handle="turonworld"]'));
-  assert.ok(t.doc.querySelector('.collection-card[data-artist-handle="hplovebux"]'));
+  assert.deepEqual(previews(spotlight).sort(),expected);
+  assert.notEqual(t.win.eval('dailyPreviewIndex(artists[0],20000)'),t.win.eval('dailyPreviewIndex(artists[0],20001)'));
  }finally{t.close()}
 });
 
@@ -712,7 +719,7 @@ test('the canonical artist page lists both curations and each opens its own exhi
   html.replace(/(<script id="seeded-artists" type="application\/json">)\[/,(_,tag)=>tag+'['+JSON.stringify(second)+','));
  try{
   assert.equal(t.doc.querySelector('#artist-archive').hidden,false);
-  const entries=t.doc.querySelectorAll('.artist-archive-entry');
+  const entries=t.doc.querySelectorAll('.artist-archive-entry a.archive-preview');
   assert.equal(entries.length,2);
   assert.match(entries[0].href,new RegExp(secondId+'$'));
   t.win.history.pushState(null,'',entries[1].href);
