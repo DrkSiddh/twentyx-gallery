@@ -13,7 +13,7 @@ const CANONICAL='https://twentyx.artvision.today/';
 const FEATURE_OPENING=['turonworld','giselxphoto','ctwlk','pepavaggio','stunnifer','jjjjere'];
 const pacificDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
 const galleryDay=(now=new Date())=>Math.floor(Date.parse(pacificDate.format(now)+'T00:00:00Z')/86400000);
-const PINNED=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey','dorthejoc','maxximillian'];
+const PINNED=['ciphervoss','skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey','dorthejoc','maxximillian'];
 // Curatorial affinities describe the visual presentation, never an artist's tools
 // or materials. An artist can appear in multiple rooms without duplicating work.
 const CURATION_TABS=[
