@@ -3986,7 +3986,7 @@ body[data-art-color="ready"] :is(#home-abstract-feature:has(.featured-abstract),
 <script>
 const JOINED_WORK_POST="2121401555081716009";
 const ARRIVAL_SPOTLIGHT_POST="2124689739081023575";
-const ROOM_HANDLES={"postphotography":["turonworld","skelevaggio","stunnifer","ctwlk","pepavaggio","giselxphoto","exolorian","jjjjere","allthebots","ciphervoss"],"photography":["giselxphoto"],"sculpture":[],"sketchbook":["_amaka_o","iridescent_bug","andyybzyy","lovecolors4","dylanbrion71545"],"illustration":["artxygenishim","nikdraperivey","ink_relic","andyybzyy","periblitzv2","turonworld"],"abstract":["dorthejoc","maxximillian"],"fine-art":["wolfthewarlord","hplovebux","dorthejoc"],"digital-paintings":["turonworld","dorthejoc"],"glitch-art":[],"anime":["mheenam_lily7","nikkiyaki_","jellitix","spalienart","elyris_art","mintshiiii","ayyzirly","aarandommm","ftpickaxe","for1un3"],"other":[],"all":[]};
+const ROOM_HANDLES={"postphotography":["turonworld","skelevaggio","stunnifer","ctwlk","pepavaggio","giselxphoto","exolorian","jjjjere","allthebots","ciphervoss"],"photography":["giselxphoto"],"sculpture":["allthebots"],"sketchbook":["_amaka_o","iridescent_bug","andyybzyy","lovecolors4","dylanbrion71545"],"illustration":["artxygenishim","nikdraperivey","ink_relic","andyybzyy","periblitzv2","turonworld"],"abstract":["dorthejoc","maxximillian"],"fine-art":["wolfthewarlord","hplovebux","dorthejoc"],"digital-paintings":["turonworld","dorthejoc"],"glitch-art":[],"anime":["mheenam_lily7","nikkiyaki_","jellitix","spalienart","elyris_art","mintshiiii","ayyzirly","aarandommm","ftpickaxe","for1un3"],"other":[],"all":[]};
 const ANIME_POSTS=new Set(["2124865554229989623"]);
 function roomsFromPost(text) {
  const aliases = {
@@ -4879,7 +4879,8 @@ function renderHome(){
    renderArtworkBackdrop(entry,a);
    entry.append(joinedWork(a));grid.append(entry);
   }else a.media.forEach((_,i)=>grid.append(makeTile(a,i)));
-  card.append(grid);
+  const leadWithName=solo||(activeCuration==='illustration'&&artistHandle(a).toLowerCase()==='turonworld');
+  if(!leadWithName)card.append(grid);
   // The gallery image begins at the very top; the main action stays in
   // its upper-right corner rather than following the entire image wall.
   /* Featured artist works carry the Explore the 20 artwork overlay. */
@@ -4893,6 +4894,7 @@ function renderHome(){
   titleWrap.append(labels);
   head.append(titleWrap);
   card.append(head);
+  if(leadWithName)card.append(grid);
   const actions=create('div','card-footer');
   const date=create('span','card-date',curationDate(a));
   actions.append(date);
