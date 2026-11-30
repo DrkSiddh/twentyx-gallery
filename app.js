@@ -22,7 +22,7 @@ const CURATION_TABS=[
  {id:'sculpture',name:'Sculpture & Immersive Media',description:'Sculpture, spatial practice, and immersive environments.',handles:ROOM_HANDLES.sculpture},
  {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
  {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
- {id:'abstract',name:'Abstract Digital Paintings',description:'Abstract works in digital painting.',handles:ROOM_HANDLES['abstract']},
+ {id:'abstract',name:'Abstracts',description:'Abstract art across visual practices.',handles:ROOM_HANDLES['abstract']},
  {id:'fine-art',name:'Fine Art',description:'Fine art across distinct visual practices.',handles:ROOM_HANDLES['fine-art']},
  {id:'digital-paintings',name:'Digital Paintings',description:'Works created through digital painting.',handles:ROOM_HANDLES['digital-paintings']},
  {id:'glitch-art',name:'Glitch Art',description:'Art made through digital disruption and distortion.',handles:ROOM_HANDLES['glitch-art']},
@@ -97,7 +97,7 @@ function renderCurationTabs(){
  });
  const selected=CURATION_TABS.find(tab=>tab.id===activeCuration);
  byId('curation-description').textContent=selected.description;
- byId('category-title').textContent=selected.id==='abstract'?'Abstract Digital Paintings':selected.name;
+ byId('category-title').textContent=selected.name;
  scheduleCategoryFit();
 }
 
@@ -489,7 +489,7 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel,onNext}={})
    const frame=create('span','museum-frame');
    const credit=create('span','museum-label');
    credit.append(create('strong','museum-label-name',museumLabel),create('span','museum-label-details',
-    artist.name+(ABSTRACT_PREVIEWS.has(artistID(artist))?' · Procreate':'')+' · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
+    artist.name+(artistID(artist)==='2125304690447700450'?' · Digital Painting':'')+' · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
    setArtBackdrop(frame,image.src);
    frame.append(image,credit);slide.append(frame);
   }else{
@@ -542,13 +542,13 @@ function abstractCarousels(collections){
 function abstractFeature(abstracts){
  const section=create('section','featured-abstract');
  const heading=create('h2','abstract-feature-heading');
- heading.append(button('Abstract Digital Paintings','featured-abstract-title',()=>{
+ heading.append(button('Abstracts','featured-abstract-title',()=>{
   activeCuration='abstract';
   byId('search').value='';
   renderHome();
   byId('category-title').scrollIntoView();
  }));
- section.append(heading,create('p','abstract-feature-subtitle','Abstract works in digital painting.'),abstractCarousels(abstracts));
+ section.append(heading,abstractCarousels(abstracts));
  return section;
 }
 
