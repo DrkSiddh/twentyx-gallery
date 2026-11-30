@@ -49,7 +49,7 @@ test('inline script boots with live statistics and working search',async()=>{
   assert.deepEqual(t.errors.filter(e=>!e.startsWith('WARN: Live refresh unavailable')),[],t.errors.join('\n'));
   assertGalleryTotals(t.doc);
   assert.deepEqual([...t.doc.querySelectorAll('.collection-card')].map(card=>card.dataset.artistHandle),Array.from(t.win.curationArtists('postphotography'),a=>a.handle.toLowerCase()));
-  assert.match(t.doc.querySelector('#feature-image').src,/pbs\.twimg\.com\/media/);
+  assert.match(t.doc.querySelector('#feature-artwork .joined-preview img, #feature-image:not([hidden])').src,/pbs\.twimg\.com\/media/);
   assert.ok(JSON.parse(t.doc.querySelector('#seeded-artists').textContent).some(a=>a.name===t.doc.querySelector('#feature-title').textContent),'featured work is from an actual artist');
   assert.equal(t.doc.querySelectorAll('.card-mosaic img').length,t.win.curationArtists('postphotography').length*20);
   const input=t.doc.querySelector('#search');
@@ -424,7 +424,10 @@ test('curated opening row order and original artworks lead the featured gallery'
   for(const card of featured){
    const record=publishedArtists.find(a=>a.handle.toLowerCase()===card.dataset.artistHandle);
    assert.ok(record.media.includes(card.querySelector('img').src));
-   assert.ok(card.querySelector('.featured-six-art').style.getPropertyValue('--artwork-source'));
+   if(record.handle.toLowerCase()==='ciphervoss'){
+    assert.deepEqual([...card.querySelectorAll('.joined-preview img')].map(img=>img.src),record.media);
+    assert.equal(card.querySelector('.featured-six-art>img').hidden,true);
+   }else assert.ok(card.querySelector('.featured-six-art').style.getPropertyValue('--artwork-source'));
    assert.match(card.querySelector('.featured-six-cta').textContent,/Explore the 20/);
   }
   assert.equal(t.doc.querySelectorAll('.arrival-curations a').length,Math.min(6,publishedArtists.length));
@@ -668,6 +671,25 @@ test('artists fill rows from newest upper-left to right; numbering stays horizon
   assert.match(css,/#home-gallery\.home-gallery\s*\{\s*display:grid!important;/,'grid overrides obsolete multi-column layout');
   assert.match(css,/grid-auto-flow:row!important/,'CSS must fill left to right, then top to bottom');
   assert.match(css,/writing-mode:horizontal-tb!important/,'ordinal labels must be horizontal');
+ }finally{t.close()}
+});
+
+test('Cipher Voss keeps all 20 slices assembled during the hourly feature',()=>{
+ const t=boot();
+ try{
+  const work=publishedArtists.find(a=>a.handle.toLowerCase()==='ciphervoss');
+  const lineup=t.win.currentFeature(0).lineup;
+  const hour=lineup.findIndex(a=>a.postId===work.postId);
+  assert.ok(hour>=0);
+  t.win.Date.now=()=>hour*3600000;
+  t.win.featureWork();
+  assert.deepEqual([...t.doc.querySelectorAll('#feature-artwork .joined-preview img')].map(img=>img.src),work.media);
+  assert.equal(t.doc.querySelector('#feature-image').hidden,true);
+  assert.equal(t.doc.querySelector('#feature-rotate').hidden,true);
+  t.win.Date.now=()=>(hour+1)*3600000;
+  t.win.featureWork();
+  assert.equal(t.doc.querySelector('#feature-artwork .joined-preview'),null);
+  assert.equal(t.doc.querySelector('#feature-image').hidden,false);
  }finally{t.close()}
 });
 
