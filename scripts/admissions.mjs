@@ -7,5 +7,12 @@ export const hasArtVisionTag = text =>
 export function hasAdmissionEvidence(artist) {
   return Boolean(artist.postUrl) &&
     artist.submission?.postUrl === artist.postUrl &&
-    hasSubmissionTag(artist.submission?.caption);
+    (hasSubmissionTag(artist.submission?.caption) || hasDirectConsent(artist.submission));
+}
+
+// Manually recorded by the gallery owner after a direct conversation with the artist.
+function hasDirectConsent(submission) {
+  const consent = submission.artistConsent;
+  return consent?.confirmedBy === "gallery-owner" &&
+    consent.method === "direct-conversation" && /^\d{4}-\d{2}-\d{2}$/.test(consent.confirmedOn);
 }
