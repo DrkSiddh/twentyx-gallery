@@ -3537,3 +3537,53 @@ body[data-view="artist"] .artist-room-display .artist-wall .artwork-thumb{
  73%{--wall-glimmer:color-mix(in srgb,var(--pink) 52%,transparent)}
  82%{--wall-glimmer:#fff9}
 }
+
+body #feature-chamber .feature-caption{
+ background:linear-gradient(125deg,#15141be8,#15141bbd 68%,#15141b94)!important;
+}
+body #feature-title{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff;
+ -webkit-text-stroke:.35px currentColor;
+ text-shadow:0 2px 10px #000a;
+ filter:none!important;
+}
+body[data-art-color="fallback"]::after{
+ background:linear-gradient(115deg,#0d1018a6,#11131bdb 75%),
+            var(--artwork-source) center / cover no-repeat;
+ filter:blur(50px) saturate(1.2);
+ inset:-50px;
+ opacity:1;
+}
+.solo-exhibition{
+ display:grid;
+ justify-items:center;
+ isolation:isolate;
+ gap:clamp(10px,2vw,26px);
+ padding-bottom:clamp(16px,4vw,52px);
+}
+.solo-exhibition-name{
+ margin:0;
+ max-width:calc(100% - 32px);
+ text-align:center;
+ font-size:clamp(1.65rem,5vw,5.75rem);
+ line-height:1.05;
+ text-wrap:balance;
+}
+.solo-exhibition .museum-carousel{width:100%;min-width:0}
+.solo-exhibition .museum-frame::before{
+ inset:-40px!important;
+ filter:blur(42px) saturate(1.2)!important;
+}
+.solo-exhibition .museum-frame>img{
+ width:100%;
+ max-height:90svh;
+ object-fit:contain;
+}
+.solo-exhibition .museum-frame>.joined-preview{width:min(100%,70svh)}
+.solo-exhibition .artwork-carousel-controls{padding-inline:clamp(16px,4vw,60px)}
+
+body[data-art-color="ready"] :is(#home-abstract-feature:has(.featured-abstract),#category-spotlight:has(>.abstract-carousels))::before{
+ background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--art-accent) 52%,#fff) 0%,transparent 63%),
+            linear-gradient(105deg,#fff 11%,#fffdf8 58%,color-mix(in srgb,var(--art-edge) 22%,#fff));
+}
