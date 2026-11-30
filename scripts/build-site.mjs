@@ -91,6 +91,7 @@ if(!output.includes('id="seeded-artists"')||!output.includes('class="card-mosaic
 }
 const result='index.html';
 fs.writeFileSync(result,output);
+
 const slugCounts=new Map();
 for(const artist of ordered){
  const slug=handle(artist).toLowerCase();

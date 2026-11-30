@@ -16,6 +16,8 @@ const PINNED=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','
 // or materials. An artist can appear in multiple rooms without duplicating work.
 const CURATION_TABS=[
  {id:'postphotography',name:'Post Photography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
+ {id:'photography',name:'Photography',description:'A solo photographic exhibition by WEB3GISEL.',handles:ROOM_HANDLES.photography},
+ {id:'sculpture',name:'Sculpture & Immersive Media',description:'Sculpture, spatial practice, and immersive environments.',handles:ROOM_HANDLES.sculpture},
  {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
  {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
  {id:'abstract',name:'Abstract',description:'Human creativity, painted in Procreate.',handles:ROOM_HANDLES['abstract']},
@@ -61,7 +63,10 @@ function renderCurationTabs(){
    const item=button('', 'curation-tab',()=>{
     activeCuration=tab.id;
     byId('search').value='';
-    renderHome();
+    if(tab.id==='photography'||new URLSearchParams(location.search).has('room')){
+     history.pushState(null,'',tab.id==='photography'?'/?room=photography':'/');
+     renderRoute();
+    }else renderHome();
    });
    item.type='button';
    item.dataset.curation=tab.id;
@@ -81,7 +86,7 @@ function renderCurationTabs(){
   const count=curationArtists(id).length;
   item.querySelector('.curation-tab-count').textContent=String(count);
   // The fallback room returns automatically if new unclassified art is admitted.
-  item.hidden=id!=='all'&&count===0;
+  item.hidden=!['all','sculpture'].includes(id)&&count===0;
  });
  const selected=CURATION_TABS.find(tab=>tab.id===activeCuration);
  byId('curation-description').textContent=selected.description;
@@ -91,7 +96,7 @@ function renderCurationTabs(){
 
 const THEME_IDS=['violet','analog','heritage','nostalgia','glitch','alien'];
 const FEATURE_HOUR_MS=3600000;
-let lastFeatureHour=null,currentTheme='violet',pendingXUrl='';
+let lastFeatureHour=null,currentTheme=null,pendingXUrl='';
 let artists=[];
 let currentArtist=null;
 let spatialIndex=0;
@@ -165,7 +170,7 @@ function popFollow(event){
 }
 function artistPath(a){return '/@'+artistHandle(a).toLowerCase()+'/'}
 function artistCurations(a){return artists.filter(item=>artistPath(item)===artistPath(a))}
-function curationPath(a){return artistPath(a)+(artistCurations(a).length>1?'?artist='+artistID(a):'')}
+function curationPath(a){return artistPath(a)+'?artist='+artistID(a)}
 function artistURL(a){return CANONICAL+'@'+artistHandle(a).toLowerCase()+'/'}
 function link(label,url,className){
  const a=create('a',className,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -270,15 +275,15 @@ function setThemeDock(open){
  if(open)byId('theme-select').focus();else byId('theme-dock-tab').focus();
 }
 function applyViewingTheme(){
- const theme=document.body.dataset.view==='home'&&activeCuration==='fine-art'?'heritage':currentTheme;
+ const room=document.body.dataset.view==='artist'?document.body.dataset.artistRoom:activeCuration;
+ const theme=currentTheme||(room==='fine-art'?'heritage':'violet');
  document.body.dataset.theme=theme;
- byId('theme-select').value=theme;
+ byId('theme-select').value=currentTheme||'auto';
 }
 function setTheme(theme){
- if(!THEME_IDS.includes(theme))theme='violet';
- currentTheme=theme;
+ currentTheme=THEME_IDS.includes(theme)?theme:null;
  applyViewingTheme();
- try{window.localStorage.setItem('twentyx-theme-v1',theme)}catch{}
+ try{window.localStorage.setItem('twentyx-theme-v2',currentTheme||'auto')}catch{}
  // Artwork palette is independent of theme selection, so a chosen theme is
  // never silently overwritten by palette extraction.
  if(byId('theme-dock').dataset.open==='true')setThemeDock(false);
@@ -297,9 +302,14 @@ function showGuide(section='ideas'){
  if(!guide.open)guide.showModal();
 }
 function initializeTheme(){
- let choice='violet';
- try{choice=window.localStorage.getItem('twentyx-theme-v1')||'violet'}catch{}
- setTheme(choice);
+ let choice;
+ try{
+  choice=window.localStorage.getItem('twentyx-theme-v2');
+  const previous=window.localStorage.getItem('twentyx-theme-v1');
+  if(!choice&&previous!=='violet')choice=previous;
+ }catch{}
+ if(THEME_IDS.includes(choice))currentTheme=choice;
+ applyViewingTheme();
 }
 function routeArtist(){
  const legacy=new URLSearchParams(location.search).get('artist');
@@ -394,7 +404,7 @@ async function renderArrivalImage(){
   image.src=spotlight.media[arrivalWorkIndex];
   image.alt='Work '+(arrivalWorkIndex+1)+' of '+spotlight.media.length+' curated by '+spotlight.name;
   byId('arrival-name').textContent=spotlight.name;
-  byId('arrival-image').hidden=document.body.dataset.view==='artist';
+  byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
   if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,spotlight);
   return;
  }
@@ -444,7 +454,7 @@ async function renderArrivalImage(){
    }))}catch{}
    image.alt='Artwork '+(selected.index+1)+' of 20 curated by '+artist.name;
    byId('arrival-name').textContent=artist.name+' · Work '+String(selected.index+1).padStart(2,'0')+' / 20';
-   byId('arrival-image').hidden=document.body.dataset.view==='artist';
+   byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
    if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,artist);
    return;
   }
@@ -532,8 +542,7 @@ function renderFeaturedArtists(){
  featuredArtistsSignature=signature;
  gallery.replaceChildren();
  highlighted.forEach((a,index)=>{
-  if(index===6&&abstracts.length)gallery.append(abstractFeature(abstracts));
-  const tile=button('','featured-six-card',()=>goArtist(a));
+   const tile=button('','featured-six-card',()=>goArtist(a));
   const handle=artistHandle(a).toLowerCase();
   tile.setAttribute('aria-label','Enter '+a.name+'—twenty original artworks by @'+handle);
   const artwork=create('span','featured-six-art');
@@ -552,7 +561,7 @@ function renderFeaturedArtists(){
   tile.append(artwork,explore,label);
   gallery.append(tile);
  });
- if(highlighted.length<=6&&abstracts.length)gallery.append(abstractFeature(abstracts));
+ byId('home-abstract-feature').replaceChildren(...(abstracts.length?[abstractFeature(abstracts)]:[]));
 }
 
 /** A living arrival list, never stale hard-coded names or invented additions. */
@@ -625,24 +634,23 @@ function scheduleCategoryFit(){
 
 /** Preserve a single-word artist moniker on one line at any viewport size. */
 function fitArtistHeadlines(){
- const definitions=[['feature-title',114,26],['artist-title',172,30]];
+ const definitions=[['feature-title',114,26],['artist-title',92,16],['archive-name',92,16]];
  for(const [id,maximum,minimum] of definitions){
   const heading=byId(id);
   if(!heading)continue;
   const name=heading.textContent.trim();
   const oneWord=Boolean(name)&&!/\s/.test(name);
   heading.classList.toggle('single-moniker',oneWord);
-  heading.style.removeProperty('font-size');
-  if(!oneWord)continue;
+  heading.style.removeProperty('--fitted-headline');
   // Hidden pages and the jsdom test environment have no measurable width;
   // CSS nowrap is the reliable fallback in those situations.
   const available=heading.clientWidth;
   if(available<30)continue;
-  let size=Math.min(maximum,Math.max(minimum,window.innerWidth*(id==='feature-title'?.085:.11)));
-  heading.style.fontSize=size+'px';
+  let size=Math.min(maximum,Math.max(minimum,parseFloat(getComputedStyle(heading).fontSize)||minimum));
+  heading.style.setProperty('--fitted-headline',size+'px');
   while(size>minimum && heading.scrollWidth>heading.clientWidth+1){
    size=Math.max(minimum,size-2);
-   heading.style.fontSize=size+'px';
+   heading.style.setProperty('--fitted-headline',size+'px');
   }
  }
 }
@@ -741,6 +749,14 @@ function renderHome(){
  if(!q&&activeCuration==='abstract'&&shown.length){
   spotlight.append(abstractCarousels(shown));
  }
+ if(!q&&activeCuration==='photography'&&shown.length){
+  const artist=shown[0];
+  const feature=create('section','photography-solo');
+  feature.append(create('h3','',artist.name),artworkCarousel('Photography · '+artist.name,
+   artist.media.map((_,index)=>({artist,index})),{columns:1,museumLabel:artist.name,onSelect:(a,i)=>startCinema([a],0,i,false)}),
+   button('Enter the exhibition ↗','pill primary next-action',()=>goArtist(artist)));
+  spotlight.append(feature);
+ }
  if(!q&&activeCuration==='illustration'){
   const lineup=shown.filter(artist=>['nikdraperivey','artxygenishim'].includes(artistHandle(artist).toLowerCase()));
   if(lineup.length){
@@ -784,7 +800,7 @@ function renderHome(){
   actions.append(links);
   card.append(actions);root.append(card);
  });
- if(!shown.length)root.append(create('div','empty','No artists match this search. Try another name or handle.'));
+ if(!shown.length)root.append(create('div','empty',q?'No artists match this search. Try another name or handle.':'No curations are currently on view in this category.'));
  const label=q?'Search results':CURATION_TABS.find(tab=>tab.id===activeCuration).name;
  byId('home-status').textContent=shown.length+' exhibitions · '+label+' · Newest first';
  attachCardTilt(root);
@@ -871,6 +887,7 @@ function renderArtist(a){
  byId('previous-artist').onclick=()=>goArtist(prev);
  byId('next-artist').onclick=()=>goArtist(next);
  byId('copy-artist').onclick=()=>copyLink(artistURL(a),byId('copy-artist'));
+ byId('copy-curation').onclick=()=>copyLink(new URL(curationPath(a),CANONICAL).href,byId('copy-curation'));
  byId('download-qr').onclick=()=>downloadPoster(a,byId('download-qr'));
  byId('play-artist').onclick=()=>startCinema(artists,Math.max(0,artists.findIndex(x=>artistID(x)===artistID(a))),0,true);
 }
@@ -887,14 +904,84 @@ function renderArtistCredits(){
   return item;
  }));
 }
+function renderArtistArchive(artist){
+ const owner=artistURL(artist), root=byId('archive-curations');
+ const submit=byId('archive-download'), status=byId('archive-status');
+ const curations=artistCurations(artist);
+ status.textContent='';
+ byId('archive-copy').onclick=()=>copyLink(owner,byId('archive-copy'));
+ const choices=curations.map(curation=>{
+  const item=create('article','artist-archive-entry');
+  const entry=link('',curationPath(curation),'archive-preview');
+  entry.removeAttribute('target');
+  const image=create('img');
+  image.src=curation.media[previewIndex(curation)];image.loading='lazy';image.alt='';
+  entry.append(image,create('strong','','Enter exhibition ↗'),create('span','',curationDate(curation)));
+  const checkbox=create('input');checkbox.type='checkbox';checkbox.checked=true;
+  const label=create('label','archive-choice');label.append(checkbox,' Include in brochure');
+  const copy=button('Copy curation link','ghost',()=>copyLink(new URL(curationPath(curation),CANONICAL).href,copy));
+  item.append(entry,label,copy);
+  return {checkbox,curation};
+ });
+ const update=()=>{submit.disabled=!choices.some(({checkbox})=>checkbox.checked)};
+ root.replaceChildren(...choices.map(({checkbox})=>checkbox.closest('article')));
+ choices.forEach(({checkbox})=>checkbox.addEventListener('change',update));
+ update();
+ submit.onclick=async()=>{
+  submit.disabled=true;status.textContent='Preparing your booklet…';
+  try{
+   const selected=choices.filter(({checkbox})=>checkbox.checked).map(({curation})=>curation);
+   const sheets=await Promise.all(selected.map(async curation=>{
+    const base='/welcome/'+artistHandle(curation).toLowerCase()+'-'+artistID(curation);
+    for(const path of [base+'--'+document.body.dataset.theme+'.png',base+'.png',base+'.svg']){
+     try{
+      const response=await fetch(path);
+      if(!response.ok)continue;
+      const data=await response.blob();
+      if(!data.type.startsWith('image/'))continue;
+      if(data.type==='image/svg+xml'&&/href="https?:/i.test(await data.text()))continue;
+      return {curation,image:await new Promise((resolve,reject)=>{
+       const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(data);
+      })};
+     }catch{}
+    }
+    throw Error('A brochure image is temporarily unavailable.');
+   }));
+   const booklet=document.implementation.createHTMLDocument('TwentyX · '+artist.name);
+   const style=booklet.createElement('style');
+   style.textContent='body{margin:2rem auto;max-width:59rem;padding:1rem;font:17px system-ui;background:#14121a;color:#fff}a{color:inherit}section{margin:2rem 0;break-before:page}img{display:block;width:100%;height:auto}@media print{body{margin:0;padding:0}img{max-height:86vh;object-fit:contain}section{margin:0}}';
+   booklet.head.append(style);
+   const heading=booklet.createElement('h1');heading.textContent=artist.name+' · TwentyX';
+   const artistLink=booklet.createElement('a');artistLink.href=owner;artistLink.textContent=owner;
+   booklet.body.append(heading,artistLink);
+   for(const {curation,image} of sheets){
+    const section=booklet.createElement('section');
+    const link=booklet.createElement('a');link.href=new URL(curationPath(curation),CANONICAL).href;
+    link.textContent=curationDate(curation)+' · View exhibition';
+    const artwork=booklet.createElement('img');artwork.src=image;artwork.alt='TwentyX brochure · '+curationDate(curation);
+    section.append(link,artwork);booklet.body.append(section);
+   }
+   const url=URL.createObjectURL(new Blob(['<!doctype html>'+booklet.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
+   const download=link('',url);download.download='TwentyX-'+artistHandle(artist)+'-curations.html';
+   document.body.append(download);download.click();download.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent='Booklet downloaded. Use Print to save it as a PDF.';
+  }catch(error){status.textContent=error.message}
+  finally{update()}
+ };
+}
 function renderRoute(){
  renderArtistCredits();
+ const photographyPage=new URLSearchParams(location.search).get('room')==='photography';
+ if(photographyPage)activeCuration='photography';
+ else if(activeCuration==='photography')activeCuration='postphotography';
  const id=routeArtist(),match=artists.find(a=>artistID(a)===id);
  const onArtist=Boolean(match);
  byId('home-view').hidden=onArtist;
  document.body.dataset.view=onArtist?'artist':'home';
- byId('featured-six').hidden=onArtist;
- byId('arrival-image').hidden=onArtist||!arrivalArtist;
+ byId('featured-six').hidden=onArtist||photographyPage;
+ document.body.classList.toggle('photography-page',photographyPage&&!onArtist);
+ byId('arrival-image').hidden=onArtist||photographyPage||!arrivalArtist;
  const landing=onArtist&&!new URLSearchParams(location.search).has('artist')&&artistCurations(match).length>1;
  byId('artist-view').hidden=!onArtist||landing;
  byId('artist-archive').hidden=!landing;
@@ -904,15 +991,10 @@ function renderRoute(){
   document.body.dataset.artistRoom=artistRoom(match);
   applyViewingTheme();
   byId('archive-name').textContent=creditName(match.name)||artistHandle(match);
+  scheduleHeadlineFit();
   byId('archive-x').textContent='@'+artistHandle(match)+' on X';
   byId('archive-x').href=artistX(match);
-  byId('archive-curations').replaceChildren(...artistCurations(match).map(curation=>{
-   const entry=link('',curationPath(curation),'artist-archive-entry');
-   const image=create('img');
-   image.src=curation.media[0];image.loading='lazy';image.alt='';
-   entry.append(image,create('strong','','View twenty works'),create('span','',curationDate(curation)));
-   return entry;
-  }));
+  renderArtistArchive(match);
  }else if(onArtist){
   delete document.body.dataset.galleryRoom;
   document.body.dataset.artistRoom=artistRoom(match);
@@ -921,7 +1003,7 @@ function renderRoute(){
  }
  else{
   delete document.body.dataset.artistRoom;
-  currentArtist=null;document.title='TwentyX • ArtVision X';
+  currentArtist=null;document.title=photographyPage?'Photography · WEB3GISEL • TwentyX':'TwentyX • ArtVision X';
   renderHome();
   if(!byId('cinema').classList.contains('active')){
    if(arrivalArtist)colorFromArtwork(arrivalArtist.media[arrivalWorkIndex],arrivalArtist);

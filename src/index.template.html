@@ -19,7 +19,7 @@
 
 <section id="arrival-image" class="arrival-image" hidden aria-label="Original artwork from one of our featured artists">
  <button class="arrival-artwork" id="arrival-artwork" type="button" aria-label="View this original artwork"><img id="arrival-image-img" alt="" loading="eager" decoding="async"></button>
- <div class="arrival-caption"><div class="arrival-introduction"><strong>Welcome to TwentyX</strong><span>An evolving art exhibition</span></div><div class="arrival-author"><div class="arrival-credit"><span class="arrival-credit-label">This work of art by</span><span id="arrival-name">Featured artist</span></div><button id="arrival-enter" class="arrival-enter" type="button">Enter this exhibition ↗</button></div></div>
+ <div class="arrival-caption"><div class="arrival-introduction"><strong>Welcome to TwentyX</strong><span>An evolving art exhibition</span></div><div class="arrival-author"><div class="arrival-credit"><span class="arrival-credit-label">This work of art by</span><span id="arrival-name">Featured artist</span></div><button id="arrival-enter" class="arrival-enter next-action" type="button">Enter this exhibition ↗</button></div></div>
 </section>
 <div class="page-shell">
 <section class="featured-six-band" id="featured-six" aria-labelledby="featured-six-title">
@@ -40,7 +40,7 @@
   <strong class="theme-dock-title">Change the atmosphere.</strong>
   <p>One choice styles the gallery, cinema, and your exhibition brochure.</p>
   <label class="theme-toggle" for="theme-select"><span>EXHIBITION THEME</span>
-   <select id="theme-select" aria-label="Choose your exhibition theme"><option value="violet">ArtVision · Chrome</option><option value="analog">Analog Nostalgia</option><option value="heritage">Minimalist Heritage</option><option value="nostalgia">Nostalgia</option><option value="glitch">Glitch · Redlight</option><option value="alien">Alien</option></select>
+   <select id="theme-select" aria-label="Choose your exhibition theme"><option value="auto">Automatic · ArtVision Chrome</option><option value="violet">ArtVision · Chrome</option><option value="analog">Analog Nostalgia</option><option value="heritage">Minimalist Heritage</option><option value="nostalgia">Nostalgia</option><option value="glitch">Glitch · Redlight</option><option value="alien">Alien</option></select>
   </label>
   <p class="theme-dock-hint">Select a theme to tuck this panel away.</p>
  </div>
@@ -59,6 +59,7 @@
   </div>
 </div>
 <main>
+<h1 class="twentyx iridescent hero-editorial sitewide-editorial">Curated by the artist. Twenty works.</h1>
 <section id="home-view">
  <section class="feature-section" aria-labelledby="feature-title">
   <div class="feature-label-row">
@@ -76,7 +77,7 @@
     <h2 id="feature-title" class="feature-artist-name">Artist spotlight</h2>
     <p id="feature-subline">A new dimension of the exhibition.</p>
     <div class="feature-actions">
-     <button id="feature-enter" type="button" class="pill primary">Enter this exhibition ↗</button>
+     <button id="feature-enter" type="button" class="pill primary next-action">Enter this exhibition ↗</button>
      <button id="feature-rotate" type="button" class="ghost">↻ Another work</button>
     </div>
    </div>
@@ -84,8 +85,8 @@
 
  </section>
 
+ <div id="home-abstract-feature"></div>
  <div class="hero">
-  <h1 class="twentyx iridescent hero-editorial">Curated by the artist. Twenty works.</h1>
   <p class="hero-intro">Art selected by the artist. Explore the collection or share your #TwentyX.</p>
   <div class="hero-stats" aria-label="Gallery statistics">
    <div><strong id="artist-count">0</strong><span>collections</span></div>
@@ -121,7 +122,12 @@
  <a class="back-link" href="/">← All exhibitions</a>
  <h1 id="archive-name"></h1>
  <a id="archive-x" target="_blank" rel="noopener noreferrer"></a>
+ <div class="archive-toolbar">
+  <button id="archive-copy" class="ghost" type="button">Copy artist link</button>
+  <button id="archive-download" class="pill primary next-action" type="button">Download selected curations</button>
+ </div>
  <h2>Curations</h2>
+ <p id="archive-status" role="status"></p>
  <div id="archive-curations"></div>
 </section>
 <section id="artist-view" hidden aria-labelledby="artist-title">
@@ -138,7 +144,8 @@
   <div class="spotlight-main-actions">
    <a id="follow-link" class="pill primary" target="_blank" rel="noopener noreferrer">Follow on X ↗</a>
    <a id="original-link" class="ghost" target="_blank" rel="noopener noreferrer">Original post ↗</a>
-   <button id="copy-artist" class="ghost" type="button">⤴ Artist page</button>
+   <button id="copy-artist" class="ghost" type="button">Copy artist link</button>
+   <button id="copy-curation" class="ghost" type="button">Copy curation link</button>
    <button id="download-qr" class="ghost" type="button">↓ Exhibition brochure</button>
    <button class="icon-btn" data-info="qr" type="button" aria-label="About exhibition brochures">i</button>
   </div>

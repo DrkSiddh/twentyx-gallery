@@ -3185,3 +3185,33 @@ body[data-view="artist"] .artist-room-display .joined-wall{column-count:1}
 @media(prefers-reduced-motion:reduce){
  #artist-join-guide,#curation-wtf .wtf-particles i{animation:none!important}
 }
+
+body main .sitewide-editorial{
+ font-family:var(--room-display,var(--artist-display,Computerist)),Oxanium,sans-serif!important;
+ font-size:clamp(1.4rem,4.5vw,4.5rem);line-height:1.12;margin:clamp(18px,3vw,48px) auto;
+ text-align:center;max-width:min(100%,28ch);text-wrap:balance;overflow-wrap:normal;word-break:normal;
+}
+body #artist-title,body #archive-name,body #feature-title{
+ overflow-wrap:normal!important;word-break:normal!important;text-wrap:balance;
+ max-width:100%;font-size:clamp(1.7rem,4.3vw,5rem)!important;line-height:1.08;
+}
+body #artist-title,body #archive-name,body #feature-title{font-size:var(--fitted-headline,clamp(1.7rem,4.3vw,5rem))!important}
+main :is(.pill,.ghost,.mode-btn),.arrival-enter{
+ font-size:clamp(1rem,1.45vw,1.18rem);min-height:44px;line-height:1.28
+}
+.next-action{animation:next-action-glow 2.7s ease-out 3}
+@keyframes next-action-glow{0%,100%{box-shadow:0 0 0 transparent}45%{box-shadow:0 0 22px color-mix(in srgb,var(--pink) 48%,transparent)}}
+@media(prefers-reduced-motion:reduce){.next-action{animation:none}}
+#home-abstract-feature{margin:clamp(28px,6vw,92px) 0}
+#home-abstract-feature:empty{display:none}
+.photography-page :is(.feature-section,#home-abstract-feature,.hero){display:none}
+.photography-solo{width:min(100% - 32px,840px);margin-inline:auto;text-align:center}
+.photography-solo h3{font-size:clamp(1.5rem,4vw,3rem);margin:.85em 0}
+#artist-archive{margin:clamp(24px,5vw,72px) auto}
+.archive-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
+#archive-curations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(14px,3vw,38px)}
+#archive-curations .artist-archive-entry{display:grid;gap:12px;border:0;background:transparent;min-width:0}
+.archive-preview{display:grid;gap:8px;color:inherit;text-decoration:none}
+.archive-preview img{display:block;width:100%;height:clamp(210px,28vw,430px);object-fit:contain;background:transparent}
+.archive-choice{display:flex;align-items:center;gap:10px}
+#archive-curations .ghost{justify-self:start}
