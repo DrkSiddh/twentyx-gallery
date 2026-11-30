@@ -339,6 +339,9 @@ test('negative space derives from the current artwork in all three presentation 
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,45));
+  const lineup=t.win.currentFeature(0).lineup;
+  t.win.Date.now=()=>lineup.findIndex(a=>a.handle.toLowerCase()!=='ciphervoss')*3600000;
+  t.win.featureWork();
   const heroSrc=t.doc.querySelector('#feature-image').src;
   assert.ok(t.doc.querySelector('#feature-chamber').style.getPropertyValue('--artwork-source').includes(heroSrc));
   t.doc.querySelector('.artist-name-link').click();
@@ -372,7 +375,7 @@ test('ArtVision branding is not duplicated, ticker is above hero, and mailing li
  }finally{t.close()}
 });
 
-test('gallery artist cards have no artwork matte, 20 natural-size uncut images and concise metadata',async()=>{
+test('gallery cards show 20 uncropped images with matching blurred backgrounds and concise metadata',async()=>{
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,40));
@@ -382,7 +385,7 @@ test('gallery artist cards have no artwork matte, 20 natural-size uncut images a
    const artworks=card.querySelectorAll('.card-mosaic .artwork-thumb');
    const joined=card.querySelector('.card-mosaic .joined-work');
    assert.equal(joined ? joined.querySelectorAll('img').length : artworks.length,20);
-   assert.ok([...artworks].every(tile=>!tile.style.getPropertyValue('--artwork-source')),'artwork-grid tiles must not paint duplicate blur backgrounds');
+   assert.ok([...artworks].every(tile=>tile.style.getPropertyValue('--artwork-source').includes(tile.querySelector('img').src)),'each backdrop matches its own artwork');
    assert.match(card.querySelector('.card-handle').textContent,/@.* on X/);
    assert.match(card.querySelector('.card-date').textContent,/\d{2} \d{2} \d{4} curation/);
    assert.equal(card.querySelector('.card-explore'),null,'Explore overlay belongs only to the featured exhibitions');
@@ -394,7 +397,7 @@ test('gallery artist cards have no artwork matte, 20 natural-size uncut images a
   assert.match(css,/object-fit:contain/);
   assert.match(css,/column-count:4;column-gap:2px/);
   assert.ok(css.includes('height:auto!important'),'tile height must be intrinsic');
-  assert.ok(css.includes('content:none!important'),'blurred thumbnail layers must be removed');
+  assert.match(css,/background:var\(--artwork-source\) center \/ cover no-repeat!important/);
  }finally{t.close()}
 });
 
@@ -427,6 +430,7 @@ test('curated opening row order and original artworks lead the featured gallery'
    if(record.handle.toLowerCase()==='ciphervoss'){
     assert.deepEqual([...card.querySelectorAll('.joined-preview img')].map(img=>img.src),record.media);
     assert.equal(card.querySelector('.featured-six-art>img').hidden,true);
+    assert.equal(card.querySelector('.joined-artwork-backdrop').children.length,20);
    }else assert.ok(card.querySelector('.featured-six-art').style.getPropertyValue('--artwork-source'));
    assert.match(card.querySelector('.featured-six-cta').textContent,/Explore the 20/);
   }
@@ -647,7 +651,7 @@ test('Futurist Motor Club appears in the featured lineup and arrival links open 
  }finally{t.close()}
 });
 
-test('artists fill rows from newest upper-left to right; numbering stays horizontal',async()=>{
+test('masonry preserves newest-first source order and horizontal numbering',async()=>{
  const t=boot();
  try{
   await new Promise(done=>setTimeout(done,70));
@@ -668,8 +672,8 @@ test('artists fill rows from newest upper-left to right; numbering stays horizon
   assert.equal(allCards.length,publishedArtists.length);
   assert.equal(allCards[0].querySelector('.collection-sequence').textContent,'01 / '+String(publishedArtists.length).padStart(2,'0'));
   const css=readFileSync('styles.css','utf8');
-  assert.match(css,/#home-gallery\.home-gallery\s*\{\s*display:grid!important;/,'grid overrides obsolete multi-column layout');
-  assert.match(css,/grid-auto-flow:row!important/,'CSS must fill left to right, then top to bottom');
+  assert.match(css,/#home-gallery\.home-gallery\s*\{\s*display:block!important;\s*columns:2!important;/);
+  assert.match(css,/break-inside:avoid!important/);
   assert.match(css,/writing-mode:horizontal-tb!important/,'ordinal labels must be horizontal');
  }finally{t.close()}
 });
