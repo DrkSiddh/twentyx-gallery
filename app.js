@@ -480,7 +480,7 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
   const image=create('img');
   image.src=artist.media[index];
   image.alt='Work '+(index+1)+' by '+artist.name;
-  image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+  image.loading=museumLabel&&!track.childElementCount?'eager':'lazy';image.decoding='async';image.referrerPolicy='no-referrer';
   if(museumLabel){
    const frame=create('span','museum-frame');
    const credit=create('span','museum-label');
@@ -492,6 +492,7 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
    setArtBackdrop(slide,image.src);
    slide.append(image,create('span','artwork-carousel-credit',artist.name));
   }
+  if(museumLabel&&!track.childElementCount)slide.dataset.current='true';
   track.append(slide);
  }
  section.append(track);
@@ -503,6 +504,14 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
   previous.setAttribute('aria-label','Previous artwork in '+label);
   next.setAttribute('aria-label','Next artwork in '+label);
   const update=()=>{
+   if(museumLabel&&track.clientWidth){
+    const index=Math.round(track.scrollLeft/track.clientWidth);
+    const active=track.children[index];
+    if(active&&!active.hasAttribute('data-current')){
+     track.querySelector('[data-current]')?.removeAttribute('data-current');
+     active.dataset.current='true';
+    }
+   }
    previous.disabled=track.scrollLeft<=1;
    next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
   };
