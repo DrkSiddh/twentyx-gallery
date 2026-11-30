@@ -405,7 +405,7 @@ async function renderArrivalImage(){
   image.referrerPolicy='no-referrer';
   image.removeAttribute('width');
   image.removeAttribute('height');
-  image.src=spotlight.media[arrivalWorkIndex];
+  renderArtworkPreview(image,spotlight,spotlight.media[arrivalWorkIndex]);
   image.alt='Work '+(arrivalWorkIndex+1)+' of '+spotlight.media.length+' curated by '+spotlight.name;
   byId('arrival-name').textContent=spotlight.name;
   byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
@@ -439,7 +439,8 @@ async function renderArrivalImage(){
  });
  for(const id of [...ordered,...fallback]){
   const artist=byArtist.get(id);
-  const works=shuffled(artist.media.map((url,index)=>({url,index,path:new URL(url).pathname})))
+  const previewMedia=isJoinedWork(artist)?artist.media.slice(0,1):artist.media;
+  const works=shuffled(previewMedia.map((url,index)=>({url,index,path:new URL(url).pathname})))
    .filter(work=>work.path!==previousPath);
   for(let offset=0;offset<works.length;offset+=4){
    // Each batch belongs to one artist. Prefer a landscape when available,
@@ -452,14 +453,14 @@ async function renderArrivalImage(){
    const image=byId('arrival-image-img');
    image.referrerPolicy='no-referrer';
    image.width=selected.width;image.height=selected.height;
-   image.src=selected.url;
+   renderArtworkPreview(image,artist,selected.url);
    try{localStorage.setItem(storageKey,JSON.stringify({
     signature,remaining:lineup.filter(item=>item!==id),artist:id,path:selected.path
    }))}catch{}
    image.alt='Artwork '+(selected.index+1)+' of 20 curated by '+artist.name;
-   byId('arrival-name').textContent=artist.name+' · Work '+String(selected.index+1).padStart(2,'0')+' / 20';
+   byId('arrival-name').textContent=artist.name+(isJoinedWork(artist)?' · One work, 20 slices':' · Work '+String(selected.index+1).padStart(2,'0')+' / 20');
    byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
-   if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,artist);
+   if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(selected.url,artist);
    return;
   }
  }
@@ -551,14 +552,15 @@ function renderFeaturedArtists(){
   tile.dataset.artistHandle=artistHandle(a).toLowerCase();
   if(index<opening.length)tile.dataset.featureRow=FEATURE_OPENING.indexOf(tile.dataset.artistHandle)<3?'1':'2';
   const handle=artistHandle(a).toLowerCase();
-  tile.setAttribute('aria-label','Enter '+a.name+'—twenty original artworks by @'+handle);
+  tile.setAttribute('aria-label','Enter '+a.name+(isJoinedWork(a)?'—one artwork in twenty slices by @':'—twenty original artworks by @')+handle);
   const artwork=create('span','featured-six-art');
   const src=a.media[dailyPreviewIndex(a,day)];
-  setArtBackdrop(artwork,src);
+  if(!isJoinedWork(a))setArtBackdrop(artwork,src);
   const img=create('img');
-  img.src=src;img.alt='Original artwork from @'+handle+' exhibition, presented without cropping';
+  img.alt='Original artwork from @'+handle+' exhibition, presented without cropping';
   img.loading=index<3?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
   artwork.append(img);
+  renderArtworkPreview(img,a,src);
   const label=create('span','featured-six-label');
   const displayName=handle==='ctwlk'?'CTWLK XR · @ctwlk':a.name;
   const order=create('span','featured-six-number',String(index+1).padStart(2,'0')+' / '+String(highlighted.length).padStart(2,'0'));
@@ -612,13 +614,17 @@ function featureWork(next=false){
  img.classList.add('change');
  const src=featuredArtist.media[featuredIndex];
  const reveal=()=>{
-  img.src=src;
-  setArtBackdrop(byId('feature-chamber'),src);
+  const assembled=isJoinedWork(selected);
+  renderArtworkPreview(img,selected,src);
+  const chamber=byId('feature-chamber');
+  if(assembled)chamber.style.removeProperty('--artwork-source');
+  else setArtBackdrop(chamber,src);
+  byId('feature-rotate').hidden=assembled;
   img.alt='Featured work '+(featuredIndex+1)+' of 20 curated by '+featuredArtist.name;
-  byId('feature-number').textContent=String(featuredIndex+1).padStart(2,'0')+' / 20';
+  byId('feature-number').textContent=assembled?'01 / 01':String(featuredIndex+1).padStart(2,'0')+' / 20';
   byId('feature-title').textContent=featuredArtist.name;
   fitArtistHeadlines();
-  byId('feature-subline').textContent='20 original artworks';
+  byId('feature-subline').textContent=assembled?'One work · 20 slices':'20 original artworks';
   if(document.body.dataset.view!=='artist'&&!arrivalArtist&&!byId('cinema').classList.contains('active'))colorFromArtwork(src,featuredArtist);
   img.classList.remove('change');
  };
@@ -705,6 +711,18 @@ function joinedWork(artist){
   figure.append(slice);
  });
  return figure;
+}
+function renderArtworkPreview(image,artist,src){
+ const parent=image.parentElement;
+ const assembled=isJoinedWork(artist);
+ parent.querySelector('.joined-preview')?.remove();
+ image.hidden=assembled;
+ if(assembled){
+  image.removeAttribute('src');
+  const work=joinedWork(artist);
+  work.classList.add('joined-preview');
+  image.after(work);
+ }else image.src=src;
 }
 function curationDate(a){
  const [year,month,day]=String(a.date||'').split('-');
@@ -922,8 +940,9 @@ function renderArtistArchive(artist){
   const entry=link('',curationPath(curation),'archive-preview');
   entry.removeAttribute('target');
   const image=create('img');
-  image.src=curation.media[previewIndex(curation)];image.loading='lazy';image.alt='';
+  image.loading='lazy';image.alt='';
   entry.append(image,create('strong','','Enter exhibition ↗'),create('span','',curationDate(curation)));
+  renderArtworkPreview(image,curation,curation.media[previewIndex(curation)]);
   const checkbox=create('input');checkbox.type='checkbox';checkbox.checked=true;
   const label=create('label','archive-choice');label.append(checkbox,' Include in brochure');
   const copy=button('Copy curation link','ghost',()=>copyLink(new URL(curationPath(curation),CANONICAL).href,copy));

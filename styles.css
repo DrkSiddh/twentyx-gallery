@@ -3245,3 +3245,18 @@ body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
  #featured-six-gallery [data-feature-row="1"]{grid-row:1}
  #featured-six-gallery [data-feature-row="2"]{grid-row:2}
 }
+
+/* Keep the original slice edges visible in every preview of the assembled work. */
+.featured-six-art>img[hidden],#feature-image[hidden],#arrival-image-img[hidden],
+.archive-preview>img[hidden],#feature-rotate[hidden]{display:none!important}
+.joined-preview{gap:clamp(1px,.2vw,3px);margin:auto}
+.featured-six-art:has(.joined-preview),.feature-artwork:has(.joined-preview){
+ container-type:size;
+ display:grid;
+ place-items:center;
+}
+.featured-six-art>.joined-preview,.feature-artwork>.joined-preview{
+ width:min(100%,calc((100cqh - 4px) * 1085 / 1450));
+}
+.arrival-artwork>.joined-preview{width:min(100%,calc(76dvh * 1085 / 1450))}
+.archive-preview .joined-preview img{height:auto}
