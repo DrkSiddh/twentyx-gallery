@@ -3466,3 +3466,52 @@ body :is(.arrival-caption,.arrival-curations a){
  color:var(--ink);background:#171624;font:inherit;
 }
 #category-request-form select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+/* A pair starts on one horizontal row regardless of each curation's height. */
+@media(min-width:641px){
+ #home-gallery.home-gallery:has(>.collection-card:nth-child(2):last-child){
+  display:flex!important;
+  columns:auto!important;
+  align-items:flex-start;
+  gap:clamp(12px,2vw,28px)!important;
+ }
+ #home-gallery.home-gallery:has(>.collection-card:nth-child(2):last-child)>.collection-card{
+  flex:1 1 0;
+  margin:0!important;
+ }
+}
+
+/* Interpolate the colors inside gradients when a theme or artwork changes. */
+@property --art-edge{syntax:"<color>";inherits:true;initial-value:rgb(183 113 70)}
+@property --art-accent{syntax:"<color>";inherits:true;initial-value:rgb(94 159 190)}
+@property --bg{syntax:"<color>";inherits:true;initial-value:#080b18}
+@property --a{syntax:"<color>";inherits:true;initial-value:#283c82}
+@property --b{syntax:"<color>";inherits:true;initial-value:#5c2e69}
+@property --c{syntax:"<color>";inherits:true;initial-value:#e08fb2}
+@property --glass{syntax:"<color>";inherits:true;initial-value:#131528ad}
+@property --pink{syntax:"<color>";inherits:true;initial-value:#f4a2c8}
+@media(prefers-reduced-motion:no-preference){
+ body{
+  transition:--art-edge 1s ease, --art-accent 1s ease, --bg 1s ease,
+             --a 1s ease, --b 1s ease, --c 1s ease, --glass 1s ease, --pink 1s ease;
+ }
+}
+#home-abstract-feature:has(.featured-abstract),
+#category-spotlight:has(>.abstract-carousels){
+ position:relative;
+ isolation:isolate;
+ background:none;
+}
+#home-abstract-feature:has(.featured-abstract){padding-block:clamp(24px,3vw,44px)}
+#category-spotlight:has(>.abstract-carousels){padding-block:24px}
+#home-abstract-feature:has(.featured-abstract)::before,
+#category-spotlight:has(>.abstract-carousels)::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:radial-gradient(ellipse at 100% 0%,#ffdb62 0%,transparent 63%),
+            linear-gradient(105deg,#fff 11%,#fff9e8 58%,#f8e2a8);
+ mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 22px),transparent);
+}

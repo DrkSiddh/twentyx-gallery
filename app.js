@@ -471,7 +471,7 @@ async function renderArrivalImage(){
  }
 }
 
-function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
+function artworkCarousel(label,works,{columns=2,onSelect,museumLabel,onNext}={}){
  const section=create('section','artwork-carousel');
  section.dataset.columns=String(columns);
  if(museumLabel)section.classList.add('museum-carousel');
@@ -504,9 +504,9 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
   const controls=create('div','artwork-carousel-controls');
   const move=direction=>track.scrollBy({left:direction*track.clientWidth/columns,behavior:prefersReduced?'instant':'smooth'});
   const previous=button('Previous','ghost',()=>move(-1));
-  const next=button('Next','ghost',()=>move(1));
+  const next=button('Next','ghost',onNext||(()=>move(1)));
   previous.setAttribute('aria-label','Previous artwork in '+label);
-  next.setAttribute('aria-label','Next artwork in '+label);
+  next.setAttribute('aria-label',onNext?'Next: open '+label+' exhibition':'Next artwork in '+label);
   const update=()=>{
    if(museumLabel&&track.clientWidth){
     const index=Math.round(track.scrollLeft/track.clientWidth);
@@ -517,7 +517,7 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
     }
    }
    previous.disabled=track.scrollLeft<=1;
-   next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+   if(!onNext)next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
   };
   track.addEventListener('scroll',update,{passive:true});
   previous.disabled=true;
@@ -534,7 +534,7 @@ function abstractCarousels(collections){
   const label=artistID(artist)==='2125304690447700450'?'MOTOPopz':artist.name;
   const start=dailyPreviewIndex(artist,galleryDay());
   const works=artist.media.map((_,offset)=>({artist,index:(start+offset)%artist.media.length}));
-  pair.append(artworkCarousel(label,works,{columns:1,museumLabel:label,onSelect:goArtist}));
+  pair.append(artworkCarousel(label,works,{columns:1,museumLabel:label,onSelect:goArtist,onNext:()=>goArtist(artist)}));
  }
  return pair;
 }
@@ -757,9 +757,11 @@ function renderArtworkPreview(image,artist,src,{backdrop=true}={}){
   image.after(work);
  }else image.src=src;
 }
-function curationDate(a){
- const [year,month,day]=String(a.date||'').split('-');
- return year&&month&&day?day+' '+month+' '+year+' curation':'Artist curation';
+function curationDate(a,now=new Date()){
+ const [year,month,day]=String(a.date||'').split('-').map(Number);
+ const end=brochureDate.format(now);
+ const start=year&&month&&day?brochureDate.format(new Date(year,month-1,day)):'';
+ return 'Curation '+(start?start+' – ':'')+end;
 }
 function attachCardTilt(root){
  if(root.dataset.tiltBound)return;
@@ -1199,9 +1201,7 @@ const brochureDate=new Intl.DateTimeFormat('en-US',{dateStyle:'long'});
 function brochureRange(artist,now=new Date()){
  const first=[...artistCurations(artist),artist].map(item=>item.date)
   .filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date)).sort()[0];
- if(!first)return brochureDate.format(now);
- const [year,month,day]=first.split('-').map(Number);
- return brochureDate.format(new Date(year,month-1,day))+' – '+brochureDate.format(now);
+ return curationDate({date:first},now);
 }
 async function datedBrochure(artist,{embedded=false}={}){
  const base='/welcome/'+artistHandle(artist).toLowerCase()+'-'+artistID(artist);
