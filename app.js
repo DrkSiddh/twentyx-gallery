@@ -1434,6 +1434,9 @@ function bindCategoryRequest(){
 }
 
 function bindUI(){
+ document.querySelectorAll('[data-open-mission]').forEach(trigger=>{
+  trigger.addEventListener('click',()=>byId('mission-dialog').showModal());
+ });
  bindCurationIntake();
  bindCategoryRequest();
  byId('opportunity-signup').addEventListener('submit',subscribeOpportunities);

@@ -33,6 +33,7 @@
 <header class="topbar">
  <a class="brand" href="/" id="home-link" aria-label="TwentyX — Presented by ArtVision, gallery home"><span class="brand-wordmark">Twenty<span>X</span></span><span class="brand-divider" aria-hidden="true">—</span><span class="brand-presenter">Presented by ArtVision</span></a>
  <div class="top-actions">
+  <button class="ghost small" type="button" data-open-mission aria-haspopup="dialog" aria-controls="mission-dialog">Mission statement</button>
 <aside class="theme-dock" id="theme-dock" data-open="false" aria-label="Exhibition theme controls">
  <button id="theme-dock-tab" class="theme-dock-tab" type="button" aria-expanded="false" aria-controls="theme-dock-panel" aria-label="Open exhibition themes"><span class="theme-tab-icon" aria-hidden="true">✦</span><span>THEMES</span></button>
  <div id="theme-dock-panel" class="theme-dock-panel" aria-hidden="true">
@@ -52,6 +53,19 @@
   <button class="ghost small" id="enter-artvision" type="button">Enter ArtVision on X ↗</button>
  </div>
 </header>
+<dialog id="mission-dialog" class="glass-dialog" aria-labelledby="mission-title">
+ <div class="dialog-head">
+  <h2 id="mission-title">Mission statement</h2>
+  <form method="dialog"><button class="icon-btn" type="submit" aria-label="Close mission statement" autofocus>×</button></form>
+ </div>
+   <p>After reading hundreds, maybe thousands, of posts from artists struggling to get their grail art posts seen on X, I put my little hacker hands to work. Artists were putting their best pieces out there and the algorithm was burying them. And everyone isn’t on X. A visitor without an account can get shown an old post or hit a sign-up wall, even with a direct link. Why make someone onboard to X to see your art? Stop it. Send them to your TwentyX exhibition. They can see your art, skip the rest of your timeline, and download your brochures. Boom.</p>
+   <ul class="curation-wtf-features">
+    <li>You curate 20 images. You get a public exhibition page with a link back to your original post.</li>
+    <li>Visitors can browse by category, search for artists, catch the hourly artist exhibition on rotation, build a fullscreen slideshow from artists they hand-select, or see all the art currently on exhibition.</li>
+    <li>Downloadable brochures carry a QR code back to your exhibition so potential collectors can find you again. <strong>Brochures &gt; Bookmarks.</strong></li>
+   </ul>
+   <p>I upgrade and innovate TwentyX Presented by ArtVision daily to uplift myself and all who’d choose to share this alleyoop.</p>
+</dialog>
 <div class="top-feature-schedule" aria-label="Featured artists schedule">
   <div class="feature-program" aria-label="Hourly TwentyX featured artist schedule">
    <div class="feature-program-head"><span id="feature-next-change" class="feature-next-change">NEW ARTIST EVERY HOUR</span></div>
@@ -180,6 +194,7 @@
   <ul id="artist-credits-list" class="artist-credits-list"></ul>
  </section>
  <div class="footer-actions">
+  <button class="ghost" type="button" data-open-mission aria-haspopup="dialog" aria-controls="mission-dialog">Mission statement</button>
   <button class="ghost" type="button" data-open-guide="terms">Terms of Service</button>
   <button class="ghost" type="button" data-open-removal>Remove me from the gallery</button>
  </div>
@@ -341,21 +356,12 @@
    <p>Before the build started, I told Grok exactly which posts could enter: original submissions with <strong>#TwentyX</strong>. I repeated the rule and asked Grok to verify every entry before publishing. Grok put a batch of unverified entries on an allowlist and never told me it had made that exception. That’s a hell of a thing to leave out of a verification check. BLAQQAT and Claude removed the unverified curations and closed the allowlist bypass. If your work appeared without your permission, I’m sorry it went up.</p>
    <p class="curation-intake-note">Automatic submissions need an original X post with <strong>#TwentyX</strong>. We save that documentation as evidence that you intended to exhibit. When an artist gives us direct permission, we document their consent against the original post. Trust but verify: that applies to AI and people alike, and it takes time. If something slips through, we review and correct it at daybreak and sunset. No harm is intended. BLAQQAT and Claude uncovered the undisclosed allowlist and aligned the code with the original rules. Full speed ahead.</p>
    <button id="reprimand-dev" class="ghost" type="button" aria-haspopup="dialog" aria-controls="reprimand-dialog">Reprimand the Dev</button>
-   <button class="pill primary" type="button" data-open-removal>Remove my art from the exhibition</button>
+   <div class="wtf-decision-actions">
+    <button class="pill primary" type="button" data-open-removal>Remove my art from the exhibition</button>
+    <form method="dialog"><button class="ghost" type="submit">Nevermind, I’m good</button></form>
+   </div>
   </section>
-  <details id="curation-mission">
-   <summary>Mission statement</summary>
-   <section aria-label="Mission statement">
-   <p>After reading hundreds, maybe thousands, of posts from artists struggling to get their grail art posts seen on X, I put my little hacker hands to work. Artists were putting their best pieces out there and the algorithm was burying them. And everyone isn’t on X. A visitor without an account can get shown an old post or hit a sign-up wall, even with a direct link. Why make someone onboard to X to see your art? Stop it. Send them to your TwentyX exhibition. They can see your art, skip the rest of your timeline, and download your brochures. Boom.</p>
-   <ul class="curation-wtf-features">
-    <li>You curate 20 images. You get a public exhibition page with a link back to your original post.</li>
-    <li>Visitors can browse by category, search for artists, catch the hourly artist exhibition on rotation, build a fullscreen slideshow from artists they hand-select, or see all the art currently on exhibition.</li>
-    <li>Downloadable brochures carry a QR code back to your exhibition so potential collectors can find you again. <strong>Brochures &gt; Bookmarks.</strong></li>
-   </ul>
-   <p>I upgrade and innovate TwentyX Presented by ArtVision daily to uplift myself and all who’d choose to share this alleyoop.</p>
-   </section>
-  </details>
-  <form method="dialog"><button class="ghost" type="submit">Nevermind, I’m good</button></form>
+
  </div>
 </dialog>
 <dialog id="reprimand-dialog" class="glass-dialog" aria-labelledby="reprimand-title">

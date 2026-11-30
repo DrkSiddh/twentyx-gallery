@@ -3236,8 +3236,6 @@ body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
 }
 #featured-continuation:empty{display:none}
 #featured-continuation .featured-six-card{aspect-ratio:1;height:auto;min-height:0}
-#curation-mission{margin-block:12px;padding-block:10px;border-top:1px solid var(--line)}
-#curation-mission summary{cursor:pointer;font-weight:750}
 #curation-wtf-panel{margin-block:12px}
 #curation-wtf-panel button{margin-block:5px}
 @media(max-width:640px){#featured-continuation{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -3587,3 +3585,11 @@ body[data-art-color="ready"] :is(#home-abstract-feature:has(.featured-abstract),
  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--art-accent) 52%,#fff) 0%,transparent 63%),
             linear-gradient(105deg,#fff 11%,#fffdf8 58%,color-mix(in srgb,var(--art-edge) 22%,#fff));
 }
+
+.wtf-decision-actions{
+ display:inline-flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px;
+}
+.wtf-decision-actions form{margin:0}
