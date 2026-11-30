@@ -3515,3 +3515,25 @@ body :is(.arrival-caption,.arrival-curations a){
             linear-gradient(105deg,#fff 11%,#fff9e8 58%,#f8e2a8);
  mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 22px),transparent);
 }
+
+/* Exhibition wall gutters frame the work and carry a brief, quiet glimmer. */
+@property --wall-glimmer{syntax:"<color>";inherits:true;initial-value:transparent}
+body[data-view="artist"] .artist-room-display .artist-wall:not(.joined-wall){
+ --wall-gutter:clamp(5px,.55vw,8px);
+ column-gap:var(--wall-gutter);
+ column-rule:1px solid var(--wall-glimmer);
+}
+body[data-view="artist"] .artist-room-display .artist-wall .artwork-thumb{
+ margin-bottom:var(--wall-gutter)!important;
+ box-shadow:0 1px 0 var(--wall-glimmer);
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-view="artist"] .artist-room-display .artist-wall:not(.joined-wall){
+  animation:exhibition-gutter-glimmer 36s ease-in-out infinite;
+ }
+}
+@keyframes exhibition-gutter-glimmer{
+ 0%,60%,100%{--wall-glimmer:transparent}
+ 73%{--wall-glimmer:color-mix(in srgb,var(--pink) 52%,transparent)}
+ 82%{--wall-glimmer:#fff9}
+}
