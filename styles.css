@@ -3260,3 +3260,61 @@ body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
 }
 .arrival-artwork>.joined-preview{width:min(100%,calc(76dvh * 1085 / 1450))}
 .archive-preview .joined-preview img{height:auto}
+
+/* Museum surfaces follow the color of the room and fade into its edges. */
+#curation-intake{
+ background:linear-gradient(160deg,
+  color-mix(in srgb,var(--a) 22%,transparent),
+  transparent 62%),
+  color-mix(in srgb,var(--bg) 86%,transparent);
+ border:1px solid var(--line);
+ box-shadow:0 20px 72px color-mix(in srgb,var(--bg) 56%,transparent);
+ backdrop-filter:blur(24px) saturate(1.14);
+ -webkit-backdrop-filter:blur(24px) saturate(1.14);
+}
+#curation-intake .curation-intake-panels section{
+ background:transparent;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+ padding-inline:0;
+}
+.curation-intake-panels{column-gap:clamp(22px,4vw,48px)}
+.footer{
+ background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--a) 11%,transparent));
+ border-color:var(--line);
+ box-shadow:none;
+}
+:is(#featured-six-gallery,#featured-continuation) .featured-six-card{
+ background:transparent;
+ border-color:transparent;
+ box-shadow:none;
+}
+.feature-chamber{
+ background:radial-gradient(ellipse at 48% 42%,color-mix(in srgb,var(--a) 17%,transparent),transparent 76%)!important;
+ border-color:transparent;
+ box-shadow:none;
+}
+.museum-label,
+:is(#featured-six-gallery,#featured-continuation) .featured-six-label,
+.feature-chamber .feature-caption{
+ background:linear-gradient(180deg,
+  transparent,
+  color-mix(in srgb,var(--bg) 64%,transparent) 38%,
+  color-mix(in srgb,var(--bg) 88%,transparent))!important;
+ border:0!important;
+ border-radius:0;
+ box-shadow:none;
+ backdrop-filter:blur(12px) saturate(1.15);
+ -webkit-backdrop-filter:blur(12px) saturate(1.15);
+}
+.feature-chamber .feature-caption{transition:translate .28s ease-out}
+.featured-six-label{transition:translate .28s ease-out}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .feature-chamber:is(:hover,:focus-within) .feature-caption,
+ .featured-six-card:is(:hover,:focus-visible) .featured-six-label{translate:0 -6px}
+}
+@media(prefers-reduced-motion:reduce){
+ .feature-chamber .feature-caption,.featured-six-label{transition:none}
+ .museum-label{transform:none}
+}
