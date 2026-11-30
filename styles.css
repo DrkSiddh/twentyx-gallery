@@ -3458,3 +3458,11 @@ body :is(.arrival-caption,.arrival-curations a){
 
 #featured-continuation:has(>.featured-six-card:nth-child(4):last-child){columns:2}
 #featured-continuation:has(>.featured-six-card:only-child){columns:1}
+
+#category-request summary{cursor:pointer;font-weight:700}
+#category-request-form{display:grid;gap:8px}
+#category-request-form :is(select,input[type="text"]){
+ width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+ color:var(--ink);background:#171624;font:inherit;
+}
+#category-request-form select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}

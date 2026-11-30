@@ -16,7 +16,7 @@ import {hasAdmissionEvidence} from './admissions.mjs';
 import QRCode from 'qrcode';
 import {computerist} from './brochure-fonts.mjs';
 import {brochureBackdrop,curationPalette,defaultPalette,readMosaic} from './brochure-palette.mjs';
-import {ANIME_POSTS, ROOM_HANDLES} from './curation-rooms.mjs';
+import {ANIME_POSTS, ROOM_HANDLES, roomsFromPost} from './curation-rooms.mjs';
 
 const load=file=>fs.readFileSync(file,'utf8');
 const html=load('src/index.template.html');
@@ -24,7 +24,7 @@ const css=load('styles.css')+'\n@font-face{font-family:"Computerist";src:url("da
  computerist.toString('base64')+'") format("truetype");font-display:swap}\n';
 const arrivalSpotlightPost='2124689739081023575';
 const joinedWorkPost='2121401555081716009';
-const javascript='const JOINED_WORK_POST='+JSON.stringify(joinedWorkPost)+';\n'+'const ARRIVAL_SPOTLIGHT_POST='+JSON.stringify(arrivalSpotlightPost)+';\n'+'const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+load('app.js');
+const javascript='const JOINED_WORK_POST='+JSON.stringify(joinedWorkPost)+';\n'+'const ARRIVAL_SPOTLIGHT_POST='+JSON.stringify(arrivalSpotlightPost)+';\n'+'const ROOM_HANDLES='+JSON.stringify(ROOM_HANDLES)+';\n'+'const ANIME_POSTS=new Set('+JSON.stringify(ANIME_POSTS)+');\n'+roomsFromPost.toString()+';\n'+load('app.js');
 const artists=JSON.parse(load('data/collections.json'));
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const idOf=artist=>String(artist.postUrl||'').match(/\/status\/(\d+)\/?$/)?.[1];
@@ -66,7 +66,7 @@ function renderCard(a,index,total){
 // Server render only the selected Post Photography room to prevent an
 // uncurated anime-heavy flash before the client-side gallery initializes.
 const frontRoom=new Set(ROOM_HANDLES.postphotography);
-const postPhotography=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()));
+const postPhotography=ordered.filter(a=>frontRoom.has(handle(a).toLowerCase()) || roomsFromPost(a.submission?.caption).includes('postphotography'));
 const firstRoom=postPhotography.length ? postPhotography : ordered;
 const initial=firstRoom.map((a,i)=>renderCard(a,i,firstRoom.length)).join('\n');
 const seed=JSON.stringify(ordered).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');

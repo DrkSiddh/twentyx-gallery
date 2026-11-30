@@ -138,7 +138,8 @@ function fromVx(record){
  })):[];
  const id=String(record.tweetID||'');
  const hashtags=Array.isArray(record.hashtags)?record.hashtags:[];
- const text=String(record.text||'')+(hashtags.some(tag=>String(tag).toLowerCase()==='twentyx')?' #TwentyX':'');
+ const verifiedTags=hashtags.map(tag=>String(tag).replace(/^#/,'')).filter(tag=>/^[\p{L}\p{N}_]+$/u.test(tag));
+ const text=[String(record.text||''),...verifiedTags.map(tag=>'#'+tag)].join(' ');
  return {id,text,author:{name:record.user_name,screen_name:record.user_screen_name},
   created_timestamp:record.date_epoch,media:{all:media}};
 }
