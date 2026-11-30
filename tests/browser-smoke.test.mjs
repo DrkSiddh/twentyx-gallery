@@ -423,7 +423,7 @@ test('curated opening row order and original artworks lead the featured gallery'
   assert.ok(t.doc.querySelector('#featured-continuation [data-artist-handle="skelevaggio"]'));
   for(const card of featured){
    const record=publishedArtists.find(a=>a.handle.toLowerCase()===card.dataset.artistHandle);
-   assert.ok(record.media.includes(card.querySelector('img').src));
+   assert.ok(record.media.includes(card.querySelector('img:not([hidden])').src));
    if(record.handle.toLowerCase()==='ciphervoss'){
     assert.deepEqual([...card.querySelectorAll('.joined-preview img')].map(img=>img.src),record.media);
     assert.equal(card.querySelector('.featured-six-art>img').hidden,true);
