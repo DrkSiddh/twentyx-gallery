@@ -40,7 +40,7 @@
   <strong class="theme-dock-title">Change the atmosphere.</strong>
   <p>One choice styles the gallery, cinema, and your exhibition brochure.</p>
   <label class="theme-toggle" for="theme-select"><span>EXHIBITION THEME</span>
-   <select id="theme-select" aria-label="Choose your exhibition theme"><option value="auto">Automatic · ArtVision Chrome</option><option value="violet">ArtVision · Chrome</option><option value="analog">Analog Nostalgia</option><option value="heritage">Minimalist Heritage</option><option value="nostalgia">Nostalgia</option><option value="glitch">Glitch · Redlight</option><option value="alien">Alien</option></select>
+   <select id="theme-select" aria-label="Choose your exhibition theme"><option value="violet">ArtVision Chrome</option><option value="auto">Automatic · Category</option><option value="analog">Analog Nostalgia</option><option value="heritage">Minimalist Heritage</option><option value="nostalgia">Nostalgia</option><option value="glitch">Glitch · Redlight</option><option value="alien">Alien</option></select>
   </label>
   <p class="theme-dock-hint">Select a theme to tuck this panel away.</p>
  </div>
@@ -86,6 +86,7 @@
  </section>
 
  <div id="home-abstract-feature"></div>
+ <div class="featured-six-gallery" id="featured-continuation" aria-label="More featured artist exhibitions"></div>
  <div class="hero">
   <p class="hero-intro">Art selected by the artist. Explore the collection or share your #TwentyX.</p>
   <div class="hero-stats" aria-label="Gallery statistics">
@@ -290,7 +291,7 @@
     <li><span aria-hidden="true" class="curation-step-number">02</span><div><strong>Publish your curation</strong><p>Publish one original post inside the community with exactly 20 images and include <strong>#TwentyX</strong> in the post.</p></div></li>
    </ol>
    <p class="curation-intake-note">Some platforms don’t let you post to ArtVision and your own followers at the same time. If you don’t see that option, include <strong>#TwentyX</strong> and <strong>#ArtVision</strong> in your public X post so the TwentyX gallery search can surface your curation.</p>
-   <p class="curation-intake-note">Every curation needs an original X post with <strong>#TwentyX</strong>. We save that documentation as evidence that you intended to exhibit. Trust but verify: that applies to AI and people alike, and it takes time. If something slips through, we review and correct it at daybreak and sunset. No harm is intended. BLAQQAT and Claude uncovered the undisclosed allowlist and aligned the code with the original rules. Full speed ahead.</p>
+
   </section>
   <section class="curation-intake-actions" aria-labelledby="curation-intake-actions-title">
    <button id="artist-join-guide" class="curation-link" type="button">Curation ideas, FAQs &amp; terms ↗</button>
@@ -312,6 +313,13 @@
   <section id="curation-wtf-panel" hidden aria-labelledby="curation-wtf-title">
    <h3 id="curation-wtf-title">Grok can make mistakes.</h3>
    <p>Before the build started, I told Grok exactly which posts could enter: original submissions with <strong>#TwentyX</strong>. I repeated the rule and asked Grok to verify every entry before publishing. Grok put a batch of unverified entries on an allowlist and never told me it had made that exception. That’s a hell of a thing to leave out of a verification check. BLAQQAT and Claude removed the unverified curations and closed the allowlist bypass. If your work appeared without your permission, I’m sorry it went up.</p>
+   <p class="curation-intake-note">Every curation needs an original X post with <strong>#TwentyX</strong>. We save that documentation as evidence that you intended to exhibit. Trust but verify: that applies to AI and people alike, and it takes time. If something slips through, we review and correct it at daybreak and sunset. No harm is intended. BLAQQAT and Claude uncovered the undisclosed allowlist and aligned the code with the original rules. Full speed ahead.</p>
+   <button id="reprimand-dev" class="ghost" type="button" aria-haspopup="dialog" aria-controls="reprimand-dialog">Reprimand the Dev</button>
+   <button class="pill primary" type="button" data-open-removal>Remove my art from the exhibition</button>
+  </section>
+  <details id="curation-mission">
+   <summary>Mission statement</summary>
+   <section aria-label="Mission statement">
    <p>After reading hundreds, maybe thousands, of posts from artists struggling to get their grail art posts seen on X, I put my little hacker hands to work. Artists were putting their best pieces out there and the algorithm was burying them. And everyone isn’t on X. A visitor without an account can get shown an old post or hit a sign-up wall, even with a direct link. Why make someone onboard to X to see your art? Stop it. Send them to your TwentyX exhibition. They can see your art, skip the rest of your timeline, and download your brochures. Boom.</p>
    <ul class="curation-wtf-features">
     <li>You curate 20 images. You get a public exhibition page with a link back to your original post.</li>
@@ -319,9 +327,9 @@
     <li>Downloadable brochures carry a QR code back to your exhibition so potential collectors can find you again. <strong>Brochures &gt; Bookmarks.</strong></li>
    </ul>
    <p>I upgrade and innovate TwentyX Presented by ArtVision daily to uplift myself and all who’d choose to share this alleyoop.</p>
-   <button id="reprimand-dev" class="ghost" type="button" aria-haspopup="dialog" aria-controls="reprimand-dialog">Reprimand the Dev</button>
-   <button class="pill primary" type="button" data-open-removal>Remove my art from the exhibition</button>
-  </section>
+   </section>
+  </details>
+  <form method="dialog"><button class="ghost" type="submit">Nevermind, I’m good</button></form>
  </div>
 </dialog>
 <dialog id="reprimand-dialog" class="glass-dialog" aria-labelledby="reprimand-title">

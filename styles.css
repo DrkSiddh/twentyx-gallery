@@ -3215,3 +3215,33 @@ main :is(.pill,.ghost,.mode-btn),.arrival-enter{
 .archive-preview img{display:block;width:100%;height:clamp(210px,28vw,430px);object-fit:contain;background:transparent}
 .archive-choice{display:flex;align-items:center;gap:10px}
 #archive-curations .ghost{justify-self:start}
+
+/* The selected collection theme owns the large exhibition headings. */
+body{--theme-h1:Computerist;--theme-copy:"TwentyX Futura"}
+body[data-theme="analog"]{--theme-h1:"Analog Pixel Calculon";--theme-copy:"Analog Multivac"}
+body[data-theme="heritage"]{--theme-h1:"Heritage Stellari";--theme-copy:"TwentyX Futura"}
+body[data-theme="nostalgia"]{--theme-h1:"Analog Pixel Calculon";--theme-copy:"TwentyX Futura"}
+body[data-theme="glitch"]{--theme-h1:"Analog Multivac";--theme-copy:"TwentyX Futura"}
+body[data-theme="alien"]{--theme-h1:"TwentyX Bioliquid";--theme-copy:"TwentyX Da Government"}
+body main :is(h1.sitewide-editorial,h2.category-title,.featured-abstract-title,#feature-title){
+ font-family:var(--theme-h1),Oxanium,sans-serif!important;
+ letter-spacing:.005em;text-wrap:balance;
+}
+body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
+ font-family:var(--theme-copy),Inter,sans-serif!important;
+}
+#featured-continuation{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:clamp(8px,1.6vw,24px);margin-block:clamp(18px,4vw,48px)
+}
+#featured-continuation:empty{display:none}
+#featured-continuation .featured-six-card{aspect-ratio:1;height:auto;min-height:0}
+#curation-mission{margin-block:12px;padding-block:10px;border-top:1px solid var(--line)}
+#curation-mission summary{cursor:pointer;font-weight:750}
+#curation-wtf-panel{margin-block:12px}
+#curation-wtf-panel button{margin-block:5px}
+@media(max-width:640px){#featured-continuation{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:641px){
+ #featured-six-gallery [data-feature-row="1"]{grid-row:1}
+ #featured-six-gallery [data-feature-row="2"]{grid-row:2}
+}

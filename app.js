@@ -10,7 +10,9 @@ const create=(tag,className,text)=>{
 };
 const POSTS='https://x.com/i/communities/1835009931231322257';
 const CANONICAL='https://twentyx.artvision.today/';
-// Featured exhibitions are chronologically sorted at display time.
+const FEATURE_OPENING=['turonworld','giselxphoto','ctwlk','pepavaggio','stunnifer','jjjjere'];
+const pacificDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+const galleryDay=(now=new Date())=>Math.floor(Date.parse(pacificDate.format(now)+'T00:00:00Z')/86400000);
 const PINNED=['skelevaggio','stunnifer','pepavaggio','giselxphoto','hplovebux','artxygenishim','exolorian','jjjjere','ctwlk','turonworld','allthebots','nikdraperivey','dorthejoc','maxximillian'];
 // Curatorial affinities describe the visual presentation, never an artist's tools
 // or materials. An artist can appear in multiple rooms without duplicating work.
@@ -39,9 +41,10 @@ const featureVisit=(()=>{
   return visit;
  }catch{return initial}
 })();
-const previewIndex=(artist,offset=0)=>(
- (ABSTRACT_PREVIEWS.get(artistID(artist))??Number(artistID(artist).slice(-2)))+featureVisit+offset
+const dailyPreviewIndex=(artist,day)=>(
+ (ABSTRACT_PREVIEWS.get(artistID(artist))??Number(artistID(artist).slice(-2)))+day
 )%artist.media.length;
+const previewIndex=(artist,offset=0)=>dailyPreviewIndex(artist,featureVisit+offset);
 const CURATED_HANDLES=new Set(CURATION_TABS.filter(t=>!['other','all'].includes(t.id)).flatMap(t=>t.handles));
 let activeCuration='postphotography';
 function inCuration(a,id){
@@ -96,7 +99,7 @@ function renderCurationTabs(){
 
 const THEME_IDS=['violet','analog','heritage','nostalgia','glitch','alien'];
 const FEATURE_HOUR_MS=3600000;
-let lastFeatureHour=null,currentTheme=null,pendingXUrl='';
+let lastFeatureHour=null,currentTheme='violet',pendingXUrl='';
 let artists=[];
 let currentArtist=null;
 let spatialIndex=0;
@@ -279,6 +282,7 @@ function applyViewingTheme(){
  const theme=currentTheme||(room==='fine-art'?'heritage':'violet');
  document.body.dataset.theme=theme;
  byId('theme-select').value=currentTheme||'auto';
+ scheduleCategoryFit();
 }
 function setTheme(theme){
  currentTheme=THEME_IDS.includes(theme)?theme:null;
@@ -308,7 +312,7 @@ function initializeTheme(){
   const previous=window.localStorage.getItem('twentyx-theme-v1');
   if(!choice&&previous!=='violet')choice=previous;
  }catch{}
- if(THEME_IDS.includes(choice))currentTheme=choice;
+ if(choice==='auto'||THEME_IDS.includes(choice))currentTheme=choice==='auto'?null:choice;
  applyViewingTheme();
 }
 function routeArtist(){
@@ -509,7 +513,7 @@ function abstractCarousels(collections){
  pair.style.setProperty('--abstract-columns',collections.length>1?'2':'1');
  for(const artist of collections){
   const label=artistID(artist)==='2125304690447700450'?'MOTOPopz':artist.name;
-  const start=previewIndex(artist);
+  const start=dailyPreviewIndex(artist,galleryDay());
   const works=artist.media.map((_,offset)=>({artist,index:(start+offset)%artist.media.length}));
   pair.append(artworkCarousel(label,works,{columns:1,museumLabel:label,onSelect:goArtist}));
  }
@@ -533,20 +537,23 @@ function renderFeaturedArtists(){
  const gallery=byId('featured-six-gallery');if(!gallery)return;
  const abstracts=curationArtists('abstract');
  const featured=featureArtists().filter(artist=>!inCuration(artist,'abstract'));
- const opening=['giselxphoto','ctwlk'].map(handle=>featured.find(artist=>artistHandle(artist).toLowerCase()===handle)).filter(Boolean);
- const rest=featured.filter(artist=>!opening.includes(artist));
- const offset=rest.length?featureVisit%rest.length:0;
- const highlighted=[...opening,...rest.slice(offset),...rest.slice(0,offset)];
- const signature=highlighted.map(artistID).join(',')+'|'+abstracts.map(artistID).join(',');
+ const opening=FEATURE_OPENING.map(handle=>featured.find(artist=>artistHandle(artist).toLowerCase()===handle)).filter(Boolean);
+ const highlighted=[...opening,...featured.filter(artist=>!opening.includes(artist))];
+ const day=galleryDay();
+ const signature=day+'|'+highlighted.map(artistID).join(',')+'|'+abstracts.map(artistID).join(',');
  if(signature===featuredArtistsSignature)return;
  featuredArtistsSignature=signature;
+ const tail=byId('featured-continuation');
  gallery.replaceChildren();
+ tail.replaceChildren();
  highlighted.forEach((a,index)=>{
-   const tile=button('','featured-six-card',()=>goArtist(a));
+  const tile=button('','featured-six-card',()=>goArtist(a));
+  tile.dataset.artistHandle=artistHandle(a).toLowerCase();
+  if(index<opening.length)tile.dataset.featureRow=FEATURE_OPENING.indexOf(tile.dataset.artistHandle)<3?'1':'2';
   const handle=artistHandle(a).toLowerCase();
   tile.setAttribute('aria-label','Enter '+a.name+'—twenty original artworks by @'+handle);
   const artwork=create('span','featured-six-art');
-  const src=a.media[previewIndex(a)];
+  const src=a.media[dailyPreviewIndex(a,day)];
   setArtBackdrop(artwork,src);
   const img=create('img');
   img.src=src;img.alt='Original artwork from @'+handle+' exhibition, presented without cropping';
@@ -559,7 +566,7 @@ function renderFeaturedArtists(){
   const explore=create('span','featured-six-cta','Explore the 20 ↗');
   explore.setAttribute('aria-hidden','true');
   tile.append(artwork,explore,label);
-  gallery.append(tile);
+  (index<opening.length?gallery:tail).append(tile);
  });
  byId('home-abstract-feature').replaceChildren(...(abstracts.length?[abstractFeature(abstracts)]:[]));
 }
@@ -629,7 +636,7 @@ function fitCategoryTitle(){
 }
 function scheduleCategoryFit(){
  fitCategoryTitle();
- document.fonts?.load('1em "TwentyX Liner"').then(fitCategoryTitle).catch(()=>{});
+ document.fonts?.ready.then(fitCategoryTitle).catch(()=>{});
 }
 
 /** Preserve a single-word artist moniker on one line at any viewport size. */
@@ -932,20 +939,10 @@ function renderArtistArchive(artist){
   try{
    const selected=choices.filter(({checkbox})=>checkbox.checked).map(({curation})=>curation);
    const sheets=await Promise.all(selected.map(async curation=>{
-    const base='/welcome/'+artistHandle(curation).toLowerCase()+'-'+artistID(curation);
-    for(const path of [base+'--'+document.body.dataset.theme+'.png',base+'.png',base+'.svg']){
-     try{
-      const response=await fetch(path);
-      if(!response.ok)continue;
-      const data=await response.blob();
-      if(!data.type.startsWith('image/'))continue;
-      if(data.type==='image/svg+xml'&&/href="https?:/i.test(await data.text()))continue;
-      return {curation,image:await new Promise((resolve,reject)=>{
-       const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(data);
-      })};
-     }catch{}
-    }
-    throw Error('A brochure image is temporarily unavailable.');
+    const data=await datedBrochure(curation,{embedded:true});
+    return {curation,image:await new Promise((resolve,reject)=>{
+     const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(data);
+    })};
    }));
    const booklet=document.implementation.createHTMLDocument('TwentyX · '+artist.name);
    const style=booklet.createElement('style');
@@ -1145,33 +1142,48 @@ async function copyLink(url,target){
   setTimeout(()=>{target.textContent=original},1700);
  }catch{window.prompt('Copy this artist page URL:',url)}
 }
-/* Share poster is composed from the artist's identity, never generates or changes their art. */
-async function downloadPoster(a,target){
+const brochureDate=new Intl.DateTimeFormat('en-US',{dateStyle:'long'});
+function brochureRange(artist,now=new Date()){
+ const first=[...artistCurations(artist),artist].map(item=>item.date)
+  .filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date)).sort()[0];
+ if(!first)return brochureDate.format(now);
+ const [year,month,day]=first.split('-').map(Number);
+ return brochureDate.format(new Date(year,month-1,day))+' – '+brochureDate.format(now);
+}
+async function datedBrochure(artist,{embedded=false}={}){
+ const base='/welcome/'+artistHandle(artist).toLowerCase()+'-'+artistID(artist);
+ const theme=document.body.dataset.theme;
+ const range=brochureRange(artist);
+ for(const path of [base+'--'+theme+'.svg',base+'.svg']){
+  try{
+   const response=await fetch(path);
+   if(!response.ok)continue;
+   const svg=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
+   const date=svg.querySelector('#brochure-date');
+   if(!date||(embedded&&[...svg.querySelectorAll('image')].some(image=>/^https?:/i.test(image.getAttribute('href')||''))))continue;
+   date.textContent=range;
+   return new Blob([new XMLSerializer().serializeToString(svg.documentElement)],{type:'image/svg+xml'});
+  }catch{}
+ }
+ throw Error('A dated brochure is temporarily unavailable.');
+}
+async function downloadPoster(artist,target){
  const original=target.textContent;
  target.disabled=true;
  target.textContent='Preparing exhibition brochure…';
  try{
-  const base='/welcome/'+artistHandle(a).toLowerCase()+'-'+artistID(a);
-  const theme=document.body.dataset.theme;
-  const themed=base+'--'+theme;
-  // Every theme has a fully rendered PNG plus a self-contained vector edition
-  // compiled from the original 20-artwork brochure, never recoloring the art.
-  let href=base+'.svg',ext='svg';
-  for(const [candidate,type] of [[themed+'.png','png'],[themed+'.svg','svg'],[base+'.png','png'],[base+'.svg','svg']]){
-   try{
-    const response=await fetch(candidate,{method:'HEAD',cache:'no-store'});
-    if(response.ok){href=candidate;ext=type;break}
-   }catch{ /* Keep the gallery open and try the next reliable file. */ }
-  }
-  const download=document.createElement('a');
-  download.href=href;
-  download.download='TwentyX-'+artistHandle(a)+'-exhibition.'+ext;
-  download.setAttribute('aria-label','Download exhibition brochure as '+ext.toUpperCase());
+  const sheet=await datedBrochure(artist);
+  const url=URL.createObjectURL(sheet);
+  const download=link('',url);
+  download.removeAttribute('target');
+  download.download='TwentyX-'+artistHandle(artist)+'-exhibition.svg';
+  download.setAttribute('aria-label','Download exhibition brochure');
   document.body.append(download);
   download.click();
   download.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(error){
-  window.alert('Brochure download unavailable. Please try again: '+error.message);
+  window.alert(error.message);
  }finally{
   target.disabled=false;
   target.textContent=original;

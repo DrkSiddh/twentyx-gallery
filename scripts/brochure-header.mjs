@@ -33,7 +33,7 @@ export function brochureHeader(artist, handle, theme='violet') {
  '<path d="M76 321H1004M76 379H1004" stroke="#b69aac" stroke-opacity=".52"/>',
  '<text x="76" y="344" font-family="DejaVu Sans,sans-serif" font-size="21" fill="#f0dce9">Twenty works of art curated by '+artistName+'.</text>',
  '<text x="76" y="369" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#e6cbdc">@'+escape(handle.toLowerCase())+' on X</text>',
- '<text x="1004" y="369" text-anchor="end" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#e6cbdc">'+timestamp+'</text>',
+ '<text id="brochure-date" x="1004" y="369" text-anchor="end" font-family="DejaVu Sans,sans-serif" font-size="17" fill="#e6cbdc">'+timestamp+'</text>',
  '</g>'
  ].join('\n');
 }
