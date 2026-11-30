@@ -3408,3 +3408,53 @@ body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
  #home-gallery.home-gallery{columns:1!important}
  :is(#featured-six-gallery,#featured-continuation){columns:2}
 }
+
+/* Neutral glass stays readable without picking up the theme's purple fill. */
+body :is(.arrival-curations,.featured-six-heading,.featured-six-band),
+body .feature-section .feature-label-row,
+body .top-feature-schedule .feature-program{
+ background:transparent;
+ box-shadow:none;
+}
+body :is(.arrival-caption,.arrival-curations a){
+ background:linear-gradient(120deg,#ffffff18,#10101480);
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+}
+.museum-label,
+:is(#featured-six-gallery,#featured-continuation) .featured-six-label,
+.feature-chamber .feature-caption{
+ background:linear-gradient(180deg,transparent,#10101499 38%,#101014a8)!important;
+ color:#fff;
+ text-shadow:0 1px 5px #000;
+ backdrop-filter:blur(16px) saturate(1.12)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(1.12)!important;
+}
+.museum-label{
+ transform:none;
+ translate:0 0;
+ transition:translate .28s ease-out;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .museum-carousel .artwork-carousel-slide:is(:hover,:focus-visible) .museum-label{translate:0 -5px}
+}
+
+/* The Abstract room transitions from the white canvas to the yellow work. */
+#home-abstract-feature:has(.featured-abstract),
+#category-spotlight:has(>.abstract-carousels){
+ color:#231e15;
+ --ink:#231e15;
+ background:radial-gradient(ellipse at 100% 0%,#ffdb62 0%,transparent 63%),
+            linear-gradient(105deg,#fff 11%,#fff9e8 58%,#f8e2a8);
+}
+#home-abstract-feature:has(.featured-abstract){
+ width:100vw;
+ margin-left:calc(50% - 50vw);
+ padding:clamp(12px,2vw,28px) clamp(16px,2.1vw,32px);
+}
+.museum-carousel .artwork-carousel-track{overflow-y:hidden}
+.museum-carousel .artwork-carousel-slide:not([data-current]){contain:size}
+.museum-carousel .artwork-carousel-controls .ghost{border-color:#231e1540}
+
+#featured-continuation:has(>.featured-six-card:nth-child(4):last-child){columns:2}
+#featured-continuation:has(>.featured-six-card:only-child){columns:1}
