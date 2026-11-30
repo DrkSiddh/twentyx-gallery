@@ -28,5 +28,15 @@ jobs:
         run: |
           npm run build
           node --input-type=module -e "import fs from 'node:fs'; const t=fs.readFileSync('index.html','utf8'); if(!t.includes('id=\"seeded-artists\"') || !t.includes('pbs.twimg.com/media/') || !t.includes('Stunnifer'))process.exit(1)"
-      - name: Run archive, discovery and brochure tests
-        run: node --test tests/*.test.mjs
+      - name: Run gallery, archive, discovery and brochure tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap tests/*.test.mjs | tee twentyx-tests.tap
+      - name: Save test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: twentyx-tests
+          path: twentyx-tests.tap
+          if-no-files-found: ignore
