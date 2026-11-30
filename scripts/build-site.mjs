@@ -47,8 +47,9 @@ const creditedArtists=[...new Map(ordered.map(a=>[handle(a).toLowerCase(),a])).v
 const creditName=name=>name.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200D\uFE0F\u20E3]/gu,'').trim().replace(/\s+/g,' ');
 const credits=creditedArtists.map(a=>'<li><a href="/@'+esc(handle(a).toLowerCase())+'/">'+esc(creditName(a.name)||'@'+handle(a))+'</a></li>').join('');
 const formatCuration=date=>{
- const [y,m,d]=String(date||'').split('-');
- return d&&m&&y?d+' '+m+' '+y+' curation':'Artist curation';
+ const start=new Date(date+'T00:00:00Z');
+ const formatter=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'});
+ return Number.isFinite(start.valueOf())?'Curation '+formatter.format(start):'Artist curation';
 };
 function renderCard(a,index,total){
  const title=esc(a.name),artistHandle=esc(handle(a)),date=esc(a.date||''),slug=artistHandle.toLowerCase();
