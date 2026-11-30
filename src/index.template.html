@@ -306,6 +306,32 @@
      <button class="pill primary" type="submit">Present your curation ↗</button>
     </form>
    </div>
+   <details class="curation-intake-submission" id="category-request">
+    <summary>Adjust my exhibition category</summary>
+    <p>Share the original X post with <strong>#TwentyX</strong> and tell us where the curation belongs. Confirm the report on the next screen to send it for review.</p>
+    <form id="category-request-form" action="https://github.com/DrkSiddh/twentyx-gallery/issues/new" method="get" target="_blank" rel="noopener">
+     <label for="category-post-url">Original X post URL</label>
+     <input id="category-post-url" type="url" inputmode="url" placeholder="https://x.com/yourhandle/status/…" required>
+     <label for="category-request-action">How should we place it?</label>
+     <select id="category-request-action">
+      <option>Add this category</option>
+      <option>Move to this category</option>
+      <option>Remove this category</option>
+     </select>
+     <label for="category-request-room">Category</label>
+     <select id="category-request-room" required>
+      <option value="">Select a category</option>
+      <option value="custom">Add my own</option>
+     </select>
+     <div id="category-request-custom-field" hidden>
+      <label for="category-request-custom">Suggested category name</label>
+      <input id="category-request-custom" type="text" maxlength="80" disabled>
+     </div>
+     <input type="hidden" name="title" value="[Reports] TwentyX category request">
+     <input type="hidden" id="category-request-body" name="body">
+     <button class="pill primary" type="submit">Send for curatorial review ↗</button>
+    </form>
+   </details>
   </section>
  </div>
  <div class="curation-intake-submission">

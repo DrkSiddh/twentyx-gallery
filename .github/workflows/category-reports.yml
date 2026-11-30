@@ -1,0 +1,36 @@
+name: TwentyX category reports
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: twentyx-category-reports
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Reports]') || startsWith(github.event.changes.title.from, '[Reports]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Sync unresolved category requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "TwentyX Gallery Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout --force -B category-report-sync origin/main
+            gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" > "$RUNNER_TEMP/category-issues.json"
+            node scripts/category-reports.mjs "$RUNNER_TEMP/category-issues.json"
+            git add data/category-reports.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Sync open TwentyX category reports"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1

@@ -18,12 +18,14 @@ const PINNED=['ciphervoss','skelevaggio','stunnifer','pepavaggio','giselxphoto',
 // or materials. An artist can appear in multiple rooms without duplicating work.
 const CURATION_TABS=[
  {id:'postphotography',name:'Post Photography',description:'Photography beyond the photograph: staged, recomposed, imagined and transformed image-worlds.',handles:ROOM_HANDLES['postphotography']},
- {id:'photography',name:'Photography',description:'A solo photographic exhibition by WEB3GISEL.',handles:ROOM_HANDLES.photography},
+ {id:'photography',name:'Photography',description:'Exhibitions in photography.',handles:ROOM_HANDLES.photography},
  {id:'sculpture',name:'Sculpture & Immersive Media',description:'Sculpture, spatial practice, and immersive environments.',handles:ROOM_HANDLES.sculpture},
  {id:'sketchbook',name:'Sketchbook Aesthetic',description:'The intimacy of the page, a line, a gesture, a thought in the making. No assumption about physical or digital process.',handles:ROOM_HANDLES['sketchbook']},
  {id:'illustration',name:'Illustration',description:'Distinctive narrative and image-making through form, graphic imagination and character.',handles:ROOM_HANDLES['illustration']},
- {id:'abstract',name:'Abstract',description:'Human creativity, painted in Procreate.',handles:ROOM_HANDLES['abstract']},
- {id:'fine-art',name:'Fine Art',description:'Works by War Lord Wolff and HP Lovebux.',handles:ROOM_HANDLES['fine-art']},
+ {id:'abstract',name:'Abstract Digital Paintings',description:'Abstract works in digital painting.',handles:ROOM_HANDLES['abstract']},
+ {id:'fine-art',name:'Fine Art',description:'Fine art across distinct visual practices.',handles:ROOM_HANDLES['fine-art']},
+ {id:'digital-paintings',name:'Digital Paintings',description:'Works created through digital painting.',handles:ROOM_HANDLES['digital-paintings']},
+ {id:'glitch-art',name:'Glitch Art',description:'Art made through digital disruption and distortion.',handles:ROOM_HANDLES['glitch-art']},
  {id:'anime',name:'Anime',description:'Anime- and manga-influenced visual worlds, including expressive character designs and fantasy details.',handles:ROOM_HANDLES['anime']},
  {id:'other',name:'Other Visions',description:'Artistic approaches that deserve room without a forced style label.',handles:ROOM_HANDLES['other']},
  {id:'all',name:'All Exhibitions',description:'The complete evolving archive. All visual languages together, newest first.',handles:ROOM_HANDLES['all']}
@@ -50,7 +52,9 @@ let activeCuration='postphotography';
 function inCuration(a,id){
  const handle=artistHandle(a).toLowerCase();
  if(id==='all')return true;
- if(id==='other')return !CURATED_HANDLES.has(handle)&&!ANIME_POSTS.has(artistID(a));
+ const tagged=roomsFromPost(a.submission?.caption);
+ if(id==='other')return !tagged.length&&!CURATED_HANDLES.has(handle)&&!ANIME_POSTS.has(artistID(a));
+ if(tagged.includes(id))return true;
  if(id==='anime'&&ANIME_POSTS.has(artistID(a)))return true;
  const tab=CURATION_TABS.find(t=>t.id===id);
  return Boolean(tab&&tab.handles.includes(handle));
@@ -485,7 +489,7 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
    const frame=create('span','museum-frame');
    const credit=create('span','museum-label');
    credit.append(create('strong','museum-label-name',museumLabel),create('span','museum-label-details',
-    artist.name+' · Procreate · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
+    artist.name+(ABSTRACT_PREVIEWS.has(artistID(artist))?' · Procreate':'')+' · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
    setArtBackdrop(frame,image.src);
    frame.append(image,credit);slide.append(frame);
   }else{
@@ -544,7 +548,7 @@ function abstractFeature(abstracts){
   renderHome();
   byId('category-title').scrollIntoView();
  }));
- section.append(heading,create('p','abstract-feature-subtitle','Human creativity, painted in Procreate.'),abstractCarousels(abstracts));
+ section.append(heading,create('p','abstract-feature-subtitle','Abstract works in digital painting.'),abstractCarousels(abstracts));
  return section;
 }
 
@@ -804,7 +808,7 @@ function renderHome(){
   spotlight.append(abstractCarousels(shown));
  }
  if(!q&&activeCuration==='photography'&&shown.length){
-  const artist=shown[0];
+  const artist=shown.find(a=>artistHandle(a).toLowerCase()==='giselxphoto')||shown[0];
   const feature=create('section','photography-solo');
   feature.append(create('h3','',artist.name),artworkCarousel('Photography · '+artist.name,
    artist.media.map((_,index)=>({artist,index})),{columns:1,museumLabel:artist.name,onSelect:(a,i)=>startCinema([a],0,i,false)}),
@@ -1049,7 +1053,7 @@ function renderRoute(){
  }
  else{
   delete document.body.dataset.artistRoom;
-  currentArtist=null;document.title=photographyPage?'Photography · WEB3GISEL • TwentyX':'TwentyX • ArtVision X';
+  currentArtist=null;document.title=photographyPage?'Photography • TwentyX':'TwentyX • ArtVision X';
   renderHome();
   if(!byId('cinema').classList.contains('active')){
    if(arrivalArtist)colorFromArtwork(arrivalArtist.media[arrivalWorkIndex],arrivalArtist);
@@ -1350,8 +1354,52 @@ function bindCurationIntake(){
  });
 }
 
+function bindCategoryRequest(){
+ const form=byId('category-request-form');
+ const post=byId('category-post-url');
+ const category=byId('category-request-room');
+ const custom=byId('category-request-custom');
+ for(const tab of CURATION_TABS.filter(tab=>tab.id!=='all')){
+  const option=create('option','',tab.name);
+  option.value=tab.id;
+  category.add(option,category.lastElementChild);
+ }
+ category.addEventListener('change',()=>{
+  const show=category.value==='custom';
+  byId('category-request-custom-field').hidden=!show;
+  custom.disabled=!show;
+  custom.required=show;
+ });
+ post.addEventListener('input',()=>post.setCustomValidity(''));
+ custom.addEventListener('input',()=>custom.setCustomValidity(''));
+ form.addEventListener('submit',event=>{
+  let url;
+  try{url=new URL(post.value)}catch{}
+  const match=url?.pathname.match(/^\/([a-z\d_]{1,15})\/status\/(\d+)\/?$/i);
+  if(!match||url.protocol!=='https:'||!['x.com','www.x.com','twitter.com','www.twitter.com'].includes(url.host)||url.username||url.password){
+   event.preventDefault();
+   post.setCustomValidity('Enter the link to the original X post, including its post number.');
+   post.reportValidity();
+   return;
+  }
+  const suggested=category.value==='custom'?custom.value.trim():category.selectedOptions[0].textContent;
+  if(!suggested){
+   event.preventDefault();
+   custom.setCustomValidity('Enter the name of your suggested category.');
+   custom.reportValidity();
+   return;
+  }
+  const action=byId('category-request-action').value;
+  byId('category-request-body').value=[
+   '### Original X post with #TwentyX','https://x.com/'+match[1]+'/status/'+match[2],
+   '### Requested placement',action,'### Category',suggested
+  ].join('\n\n');
+ });
+}
+
 function bindUI(){
  bindCurationIntake();
+ bindCategoryRequest();
  byId('opportunity-signup').addEventListener('submit',subscribeOpportunities);
  byId('header-subscribe').addEventListener('click',()=>{const d=byId('opportunities');if(!d.open)d.showModal()});
  byId('opportunities-close').addEventListener('click',()=>byId('opportunities').close());
