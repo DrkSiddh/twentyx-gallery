@@ -193,17 +193,19 @@ function setDayPhase(){
  document.body.dataset.phase=phase;
 }
 
-/* Art-responsive atmosphere: sample the actual displayed X image when CORS
-   permits; otherwise sample this artist's SAME-ORIGIN brochure collage made
-   exclusively from their twenty authentic images. No fake colors or uploads. */
+/* Use the displayed artwork for both the sampled palette and its fallback. */
 let paletteRequest=0;
 const artworkPaletteCache=new Map();
 function extractArtworkColors(rgba,width,height){
  const bins=new Map();
+ const neutral=[0,0,0];
+ let pixels=0;
  for(let y=0;y<height;y+=1)for(let x=0;x<width;x+=1){
   const p=(y*width+x)*4;
   if(rgba[p+3]<224)continue;
   const rgb=[rgba[p],rgba[p+1],rgba[p+2]];
+  pixels++;
+  rgb.forEach((channel,index)=>{neutral[index]+=channel});
   const max=Math.max(...rgb),min=Math.min(...rgb),delta=max-min;
   const saturation=max?delta/max:0;
   const luminance=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)/255;
@@ -216,7 +218,11 @@ function extractArtworkColors(rgba,width,height){
   item.r+=rgb[0]*weight;item.g+=rgb[1]*weight;item.b+=rgb[2]*weight;item.weight+=weight;
  }
  const sorted=[...bins.values()].sort((a,b)=>b.weight-a.weight);
- if(!sorted.length)return null;
+ if(!sorted.length){
+  if(!pixels)return null;
+  const average='rgb('+neutral.map(channel=>Math.round(channel/pixels)).join(' ')+')';
+  return {edge:average,accent:average};
+ }
  const colors=sorted.map(z=>[z.r,z.g,z.b].map(v=>Math.round(v/z.weight)));
  const edge=colors[0];
  const accent=colors.find((v,i)=>i>0&&Math.abs(v[0]-edge[0])+Math.abs(v[1]-edge[1])+Math.abs(v[2]-edge[2])>92)||edge;
@@ -229,48 +235,74 @@ function applyPaletteColors(colors){
  document.body.style.setProperty('--art-accent',colors.accent);
  document.body.dataset.artColor='ready';
 }
-function artistBrochurePaletteUrl(artist){
- return artist?'/welcome/'+artistHandle(artist).toLowerCase()+'-'+artistID(artist)+'.png':null;
-}
-function sampleArtworkPalette(source,token,fallback,phase=0){
- if(!source||token!==paletteRequest)return;
+let paletteSource='';
+let paletteFrame=0;
+function colorFromArtwork(source){
+ if(!source||source===paletteSource)return;
+ paletteSource=source;
+ const token=++paletteRequest;
  if(artworkPaletteCache.has(source)){
-  applyPaletteColors(artworkPaletteCache.get(source));return;
+  applyPaletteColors(artworkPaletteCache.get(source));
+  return;
  }
+ const fallback=()=>{
+  if(token!==paletteRequest)return;
+  document.body.dataset.artColor='fallback';
+  setArtBackdrop(document.body,source);
+ };
  const image=new Image();
  image.crossOrigin='anonymous';
  image.onload=()=>{
   if(token!==paletteRequest)return;
   try{
-   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-   if(!ctx)return;
+   const canvas=document.createElement('canvas');
    canvas.width=48;canvas.height=48;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
    ctx.drawImage(image,0,0,48,48);
-   const rgba=ctx.getImageData(0,0,48,48);
-   const colors=extractArtworkColors(rgba.data,48,48);
-   if(!colors)throw Error('No useful artwork color sample');
+   const colors=extractArtworkColors(ctx.getImageData(0,0,48,48).data,48,48);
+   if(!colors){fallback();return}
    artworkPaletteCache.set(source,colors);
    applyPaletteColors(colors);
-  }catch(e){
-   if(!phase&&fallback&&source!==fallback)sampleArtworkPalette(fallback,token,null,1);
-  }
+  }catch{fallback()}
  };
- image.onerror=()=>{
-  if(token===paletteRequest&&!phase&&fallback&&source!==fallback)sampleArtworkPalette(fallback,token,null,1);
- };
- try{
-  const url=new URL(source,location.origin);
-  if(url.hostname==='pbs.twimg.com')url.searchParams.set('name','small');
-  image.src=url.href;
- }catch{
-  if(!phase&&fallback)sampleArtworkPalette(fallback,token,null,1);
- }
+ image.onerror=fallback;
+ const url=new URL(source,location.origin);
+ if(url.hostname==='pbs.twimg.com')url.searchParams.set('name','small');
+ image.src=url.href;
 }
-function colorFromArtwork(source,artist){
- if(!source)return;
- const token=++paletteRequest;
- const fallback=artistBrochurePaletteUrl(artist);
- sampleArtworkPalette(source,token,fallback);
+const foregroundArtwork=[
+ '#arrival-image-img','#feature-image','.featured-six-art>img',
+ '.artwork-carousel-slide img','.artwork-thumb>img','#stage-main',
+ '.archive-preview>img','.joined-preview>img:nth-child(10)',
+ '.joined-work-scroll .joined-work>img:nth-child(10)',
+].join(',');
+function scheduleForegroundPalette(){
+ if(paletteFrame)return;
+ paletteFrame=requestAnimationFrame(()=>{
+  paletteFrame=0;
+  if(byId('cinema').classList.contains('active'))return;
+  let source='';
+  let highest=0;
+  const width=document.documentElement.clientWidth;
+  const height=window.innerHeight;
+  for(const image of document.querySelectorAll(foregroundArtwork)){
+   if(!image.naturalWidth||image.hidden)continue;
+   const rect=image.getBoundingClientRect();
+   const clip=image.closest('.artwork-carousel-track,.joined-work-scroll')?.getBoundingClientRect();
+   const left=Math.max(0,rect.left,clip?.left??0);
+   const right=Math.min(width,rect.right,clip?.right??width);
+   const top=Math.max(0,rect.top);
+   const bottom=Math.min(height,rect.bottom);
+   if(right<=left||bottom<=top)continue;
+   const distance=Math.abs((top+bottom)/2-height*.48)/height;
+   const score=(right-left)*(bottom-top)/(1+distance*3);
+   if(score>highest){
+    highest=score;
+    source=image.currentSrc||image.src;
+   }
+  }
+  colorFromArtwork(source);
+ });
 }
 function setThemeDock(open){
  const dock=byId('theme-dock');
@@ -414,7 +446,7 @@ async function renderArrivalImage(){
   image.alt='Work '+(arrivalWorkIndex+1)+' of '+spotlight.media.length+' curated by '+spotlight.name;
   byId('arrival-name').textContent=spotlight.name;
   byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
-  if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(image.src,spotlight);
+  scheduleForegroundPalette();
   return;
  }
  const featured=featureArtists();
@@ -465,7 +497,7 @@ async function renderArrivalImage(){
    image.alt='Artwork '+(selected.index+1)+' of 20 curated by '+artist.name;
    byId('arrival-name').textContent=artist.name+(isJoinedWork(artist)?' · One work, 20 slices':' · Work '+String(selected.index+1).padStart(2,'0')+' / 20');
    byId('arrival-image').hidden=document.body.dataset.view==='artist'||document.body.classList.contains('photography-page');
-   if(document.body.dataset.view==='home'&&!byId('cinema').classList.contains('active'))colorFromArtwork(selected.url,artist);
+   scheduleForegroundPalette();
    return;
   }
  }
@@ -490,8 +522,9 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel,onNext}={})
    const credit=create('span','museum-label');
    credit.append(create('strong','museum-label-name',museumLabel),create('span','museum-label-details',
     artist.name+(artistID(artist)==='2125304690447700450'?' · Digital Painting':'')+' · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
-   setArtBackdrop(frame,image.src);
    frame.append(image,credit);slide.append(frame);
+   if(isJoinedWork(artist))renderArtworkPreview(image,artist,image.src);
+   else setArtBackdrop(frame,image.src);
   }else{
    setArtBackdrop(slide,image.src);
    slide.append(image,create('span','artwork-carousel-credit',artist.name));
@@ -641,7 +674,7 @@ function featureWork(next=false){
   byId('feature-title').textContent=featuredArtist.name;
   fitArtistHeadlines();
   byId('feature-subline').textContent=assembled?'One work · 20 slices':'20 original artworks';
-  if(document.body.dataset.view!=='artist'&&!arrivalArtist&&!byId('cinema').classList.contains('active'))colorFromArtwork(src,featuredArtist);
+  scheduleForegroundPalette();
   img.classList.remove('change');
  };
  if(prefersReduced||!next)reveal();else window.setTimeout(reveal,220);
@@ -806,14 +839,19 @@ function renderHome(){
   :curationArtists();
  const spotlight=byId('category-spotlight');
  spotlight.replaceChildren();
- if(!q&&activeCuration==='abstract'&&shown.length){
+ const solo=!q&&activeCuration!=='all'&&shown.length>0&&
+  new Set(shown.map(artist=>artistHandle(artist).toLowerCase())).size===1;
+ if(!q&&activeCuration==='abstract'&&shown.length&&!solo){
   spotlight.append(abstractCarousels(shown));
  }
- if(!q&&activeCuration==='photography'&&shown.length){
-  const artist=shown.find(a=>artistHandle(a).toLowerCase()==='giselxphoto')||shown[0];
-  const feature=create('section','photography-solo');
-  feature.append(create('h3','',artist.name),artworkCarousel('Photography · '+artist.name,
-   artist.media.map((_,index)=>({artist,index})),{columns:1,museumLabel:artist.name,onSelect:(a,i)=>startCinema([a],0,i,false)}),
+ if(solo||(!q&&activeCuration==='photography'&&shown.length)){
+  const artist=activeCuration==='photography'?
+   shown.find(a=>artistHandle(a).toLowerCase()==='giselxphoto')||shown[0]:shown[0];
+  const feature=create('section',solo?'solo-exhibition':'photography-solo');
+  const works=(isJoinedWork(artist)?artist.media.slice(0,1):artist.media)
+   .map((_,index)=>({artist,index}));
+  feature.append(create('h3','solo-exhibition-name',artist.name),artworkCarousel(artist.name,
+   works,{columns:1,museumLabel:artist.name,onSelect:(a,i)=>startCinema([a],0,i,false)}),
    button('Enter the exhibition ↗','pill primary next-action',()=>goArtist(artist)));
   spotlight.append(feature);
  }
@@ -864,6 +902,7 @@ function renderHome(){
  const label=q?'Search results':CURATION_TABS.find(tab=>tab.id===activeCuration).name;
  byId('home-status').textContent=shown.length+' exhibitions · '+label+' · Newest first';
  attachCardTilt(root);
+ scheduleForegroundPalette();
  revealCards(root);
 }
 function changeMode(mode){
@@ -888,7 +927,7 @@ function renderSpatial(){
   byId(imageId).referrerPolicy='no-referrer';
  }
  byId('stage-main').src=currentArtist.media[spatialIndex];
- colorFromArtwork(currentArtist.media[spatialIndex],currentArtist);
+ scheduleForegroundPalette();
  setArtBackdrop(byId('spatial-current'),currentArtist.media[spatialIndex]);
  byId('stage-main').alt='Artwork '+(spatialIndex+1)+' of 20 by '+currentArtist.name;
  byId('stage-left').src=currentArtist.media[(spatialIndex+n-1)%n];
@@ -908,7 +947,7 @@ function moveSpatial(delta){spatialIndex=(spatialIndex+delta+20)%20;renderSpatia
 function renderArtist(a){
  currentArtist=a;
  document.title=a.name+' • TwentyX Gallery';
- colorFromArtwork(a.media[0],a);
+ scheduleForegroundPalette();
  byId('artist-title').textContent=a.name;
  fitArtistHeadlines();
  const joined=isJoinedWork(a);
@@ -1057,10 +1096,7 @@ function renderRoute(){
   delete document.body.dataset.artistRoom;
   currentArtist=null;document.title=photographyPage?'Photography • TwentyX':'TwentyX • ArtVision X';
   renderHome();
-  if(!byId('cinema').classList.contains('active')){
-   if(arrivalArtist)colorFromArtwork(arrivalArtist.media[arrivalWorkIndex],arrivalArtist);
-   else if(featuredArtist)colorFromArtwork(featuredArtist.media[featuredIndex],featuredArtist);
-  }
+  scheduleForegroundPalette();
  }
 }
 function openHelp(key){
@@ -1133,7 +1169,7 @@ function renderCinema(){
   return;
  }
  image.src=a.media[viewerWorkIndex];
- colorFromArtwork(a.media[viewerWorkIndex],a);
+ colorFromArtwork(a.media[viewerWorkIndex]);
  setArtBackdrop(viewport,a.media[viewerWorkIndex]);
  renderArtworkBackdrop(byId('cinema').querySelector('.cinema-background'),a,a.media[viewerWorkIndex]);
  image.alt='Artwork '+(viewerWorkIndex+1)+' of 20 by '+a.name;
@@ -1184,9 +1220,7 @@ function stopCinema(){
  if(document.fullscreenElement && typeof document.exitFullscreen==='function') Promise.resolve(document.exitFullscreen()).catch(()=>{});
  cinemaNativeFullscreen=false;
  viewerArtists=[];
- if(currentArtist)colorFromArtwork(currentArtist.media[spatialIndex]||currentArtist.media[0],currentArtist);
- else if(arrivalArtist)colorFromArtwork(arrivalArtist.media[arrivalWorkIndex],arrivalArtist);
- else if(featuredArtist)colorFromArtwork(featuredArtist.media[featuredIndex],featuredArtist);
+ scheduleForegroundPalette();
  if(lastFocus&&lastFocus.isConnected)lastFocus.focus();
 }
 async function copyLink(url,target){
@@ -1580,6 +1614,11 @@ async function syncLatestExhibitions(){
 async function load(){
  setDayPhase();initializeTheme();setInterval(()=>{setDayPhase();featureWork(false)},60000);bindUI();
  window.setInterval(syncLatestExhibitions,120000);
+ window.addEventListener('scroll',scheduleForegroundPalette,{capture:true,passive:true});
+ window.addEventListener('resize',scheduleForegroundPalette);
+ document.addEventListener('load',event=>{
+  if(event.target instanceof HTMLImageElement)scheduleForegroundPalette();
+ },true);
  let seeded=[];
  try{
   const el=byId('seeded-artists');
