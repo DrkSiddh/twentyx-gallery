@@ -3318,3 +3318,93 @@ body main :is(.hero-intro,.curation-description,.abstract-feature-subtitle){
  .feature-chamber .feature-caption,.featured-six-label{transition:none}
  .museum-label{transform:none}
 }
+
+/* Natural-height masonry with a matching, full-bleed artwork backdrop. */
+#home-gallery.home-gallery{
+ display:block!important;
+ columns:2!important;
+ column-gap:clamp(12px,2vw,28px)!important;
+ column-fill:balance!important;
+}
+#home-gallery.home-gallery:has(>.collection-card:only-child){columns:1!important}
+#home-gallery.home-gallery>.collection-card{
+ display:inline-flex!important;
+ break-inside:avoid!important;
+ margin:0 0 clamp(14px,2vw,28px)!important;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic{
+ display:block!important;
+ columns:2!important;
+ column-gap:4px!important;
+ overflow:visible;
+}
+#home-gallery.home-gallery>.collection-card .card-mosaic::before{content:none!important}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic .artwork-thumb{
+ display:inline-block!important;
+ break-inside:avoid;
+ aspect-ratio:auto;
+ height:auto!important;
+ margin:0 0 4px!important;
+}
+#home-gallery.home-gallery>.collection-card:not([data-artist-handle="ciphervoss"]) .card-mosaic .artwork-thumb>img{
+ height:auto!important;
+}
+:is(#featured-six-gallery,#featured-continuation){
+ display:block;
+ columns:3;
+ column-gap:clamp(8px,1.6vw,24px);
+ background:transparent;
+}
+:is(#featured-six-gallery,#featured-continuation)>.featured-six-card{
+ display:inline-flex!important;
+ width:100%;
+ height:auto!important;
+ aspect-ratio:auto;
+ break-inside:avoid;
+ margin-bottom:clamp(8px,1.6vw,24px);
+}
+:is(#featured-six-gallery,#featured-continuation) .featured-six-art{
+ flex:0 0 auto!important;
+ padding:0!important;
+ container-type:normal;
+}
+:is(#featured-six-gallery,#featured-continuation) .featured-six-art>img{height:auto!important}
+.featured-six-art>.joined-preview{width:100%}
+.museum-frame{aspect-ratio:auto}
+.museum-frame img{height:auto}
+
+:is(.artwork-thumb,.featured-six-art,.museum-frame,.arrival-artwork,.archive-preview,.artwork-carousel-slide,.joined-work-scroll){
+ position:relative;
+ isolation:isolate;
+}
+:is(.artwork-thumb,.featured-six-art,.museum-frame,.arrival-artwork,.archive-preview,.artwork-carousel-slide,.joined-work-scroll){
+ overflow:clip;
+}
+.joined-work-scroll.is-enlarged{overflow-x:auto}
+:is(.card-mosaic,.artist-wall) .artwork-thumb[style*="--artwork-source"]::before,
+.featured-six-art[style*="--artwork-source"]::before,
+:is(.museum-frame,.arrival-artwork,.archive-preview,.artwork-carousel-slide)[style*="--artwork-source"]::before{
+ content:""!important;
+ display:block!important;
+ position:absolute;
+ inset:-20px;
+ z-index:-1;
+ pointer-events:none;
+ background:var(--artwork-source) center / cover no-repeat!important;
+ filter:blur(16px) saturate(1.15);
+ opacity:.68;
+}
+.joined-artwork-backdrop{
+ position:absolute;
+ inset:-24px;
+ display:flex;
+ z-index:-1;
+ pointer-events:none;
+ filter:blur(24px) saturate(1.12);
+ opacity:.66;
+}
+.joined-artwork-backdrop>span{flex:1;min-width:0;background:var(--artwork-source) center / 100% 100% no-repeat}
+@media(max-width:640px){
+ #home-gallery.home-gallery{columns:1!important}
+ :is(#featured-six-gallery,#featured-continuation){columns:2}
+}

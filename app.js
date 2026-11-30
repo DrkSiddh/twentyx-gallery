@@ -346,6 +346,7 @@ function makeTile(a,i,className){
   fallback.setAttribute('aria-label','Artwork '+(i+1)+' unavailable: open original X post');
   tile.replaceWith(fallback);
  });
+ setArtBackdrop(tile,a.media[i]);
  tile.append(img);return tile;
 }
 
@@ -485,8 +486,12 @@ function artworkCarousel(label,works,{columns=2,onSelect,museumLabel}={}){
    const credit=create('span','museum-label');
    credit.append(create('strong','museum-label-name',museumLabel),create('span','museum-label-details',
     artist.name+' · Procreate · '+String(index+1).padStart(2,'0')+' / '+artist.media.length));
+   setArtBackdrop(frame,image.src);
    frame.append(image,credit);slide.append(frame);
-  }else slide.append(image,create('span','artwork-carousel-credit',artist.name));
+  }else{
+   setArtBackdrop(slide,image.src);
+   slide.append(image,create('span','artwork-carousel-credit',artist.name));
+  }
   track.append(slide);
  }
  section.append(track);
@@ -555,7 +560,6 @@ function renderFeaturedArtists(){
   tile.setAttribute('aria-label','Enter '+a.name+(isJoinedWork(a)?'—one artwork in twenty slices by @':'—twenty original artworks by @')+handle);
   const artwork=create('span','featured-six-art');
   const src=a.media[dailyPreviewIndex(a,day)];
-  if(!isJoinedWork(a))setArtBackdrop(artwork,src);
   const img=create('img');
   img.alt='Original artwork from @'+handle+' exhibition, presented without cropping';
   img.loading=index<3?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
@@ -615,10 +619,9 @@ function featureWork(next=false){
  const src=featuredArtist.media[featuredIndex];
  const reveal=()=>{
   const assembled=isJoinedWork(selected);
-  renderArtworkPreview(img,selected,src);
+  renderArtworkPreview(img,selected,src,{backdrop:false});
   const chamber=byId('feature-chamber');
-  if(assembled)chamber.style.removeProperty('--artwork-source');
-  else setArtBackdrop(chamber,src);
+  renderArtworkBackdrop(chamber,selected,src);
   byId('feature-rotate').hidden=assembled;
   img.alt='Featured work '+(featuredIndex+1)+' of 20 curated by '+featuredArtist.name;
   byId('feature-number').textContent=assembled?'01 / 01':String(featuredIndex+1).padStart(2,'0')+' / 20';
@@ -712,9 +715,26 @@ function joinedWork(artist){
  });
  return figure;
 }
-function renderArtworkPreview(image,artist,src){
+function renderArtworkBackdrop(surface,artist,src){
+ surface.querySelector(':scope > .joined-artwork-backdrop')?.remove();
+ if(!isJoinedWork(artist)){
+  setArtBackdrop(surface,src);
+  return;
+ }
+ surface.style.removeProperty('--artwork-source');
+ const backdrop=create('span','joined-artwork-backdrop');
+ backdrop.setAttribute('aria-hidden','true');
+ for(const url of artist.media){
+  const slice=create('span');
+  setArtBackdrop(slice,url);
+  backdrop.append(slice);
+ }
+ surface.prepend(backdrop);
+}
+function renderArtworkPreview(image,artist,src,{backdrop=true}={}){
  const parent=image.parentElement;
  const assembled=isJoinedWork(artist);
+ if(backdrop)renderArtworkBackdrop(parent,artist,src);
  parent.querySelector('.joined-preview')?.remove();
  image.hidden=assembled;
  if(assembled){
@@ -796,10 +816,10 @@ function renderHome(){
  shown.forEach((a,index)=>{
   const card=create('article','collection-card');card.id='artist-'+artistID(a);card.dataset.artistHandle=artistHandle(a).toLowerCase();
   const grid=create('div','card-mosaic');
-  setArtBackdrop(grid,a.media[previewIndex(a)]);
   if(isJoinedWork(a)){
    const entry=button('','joined-work-link',()=>goArtist(a));
    entry.setAttribute('aria-label','Explore the complete artwork by '+a.name);
+   renderArtworkBackdrop(entry,a);
    entry.append(joinedWork(a));grid.append(entry);
   }else a.media.forEach((_,i)=>grid.append(makeTile(a,i)));
   card.append(grid);
@@ -892,6 +912,7 @@ function renderArtist(a){
  wall.classList.toggle('joined-wall',joined);
  if(joined){
   const scroll=create('div','joined-work-scroll');
+  renderArtworkBackdrop(scroll,a);
   scroll.append(joinedWork(a));
   const zoom=button('Zoom in','ghost joined-work-zoom',()=>{
    const enlarged=scroll.classList.toggle('is-enlarged');
@@ -1092,14 +1113,14 @@ function renderCinema(){
  if(joined){
   const work=joinedWork(a);work.classList.add('cinema-joined-work');
   image.after(work);
-  setArtBackdrop(viewport,a.media[0]);
-  setArtBackdrop(byId('cinema').querySelector('.cinema-background'),a.media[0]);
+  viewport.style.removeProperty('--artwork-source');
+  renderArtworkBackdrop(byId('cinema').querySelector('.cinema-background'),a);
   return;
  }
  image.src=a.media[viewerWorkIndex];
  colorFromArtwork(a.media[viewerWorkIndex],a);
  setArtBackdrop(viewport,a.media[viewerWorkIndex]);
- setArtBackdrop(byId('cinema').querySelector('.cinema-background'),a.media[viewerWorkIndex]);
+ renderArtworkBackdrop(byId('cinema').querySelector('.cinema-background'),a,a.media[viewerWorkIndex]);
  image.alt='Artwork '+(viewerWorkIndex+1)+' of 20 by '+a.name;
  image.style.animation='none';void image.offsetWidth;image.style.animation='';
  // No thumbnail strip in cinema: the current artwork fills the entire stage.
